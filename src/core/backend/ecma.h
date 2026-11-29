@@ -855,16 +855,15 @@ namespace GGUI {
                 class string : public prefix<table::C1> {
                 protected:           
                     std::vector<char> characters;            // For when SOS is used in the opening delimeter, can contain in range of 00/00 to 07/15 or the command strings In the range 00/08 to 00/13 and 02/00 to 07/14
-                    prefix terminator;
                 public:
                     constexpr string(
                         table::C1 delimeter,
                         std::vector<char> chars
-                    ) : prefix(delimeter, types::STRING), characters(std::move(chars)), terminator(table::C1::ST) {}
+                    ) : prefix(delimeter, types::STRING), characters(std::move(chars)) {}
 
                     constexpr string(
                         table::C1 delimeter
-                    ) : prefix(delimeter, types::STRING), terminator(table::C1::ST) {}
+                    ) : prefix(delimeter, types::STRING) {}
 
                     constexpr string compile(const std::vector<char>& chars) const {
                         string result = *this; // Copy contents
@@ -880,72 +879,74 @@ namespace GGUI {
                             output += static_cast<char>(characterByte);
                         }
 
-                        terminator.toString(output);
+                        prefix<table::C1>(table::C1::ST).toString(output);
                     }
                 };
 
                 // Used as second pass post-processing via the callbacks
+                // Given by SOH --- HEADING --- STX/ETX/ETB
+                // Given by STX ---  TEXT   --- ETX/ETB
                 class transmission : public prefix<table::C0> {
                 public:
-                    enum class types : uint8_t {
-                        HEADER,
-                        TEXT
-                    } type;
+                    std::vector<char> data;
+                    transmission* nextBlock = nullptr;
+                    table::C0 tail = table::C0::ETX;
 
-                    std::vector<char> primary;      // Given by STX --- HEADING --- STX/ETX/ETB
-                    std::vector<char> secondary;    // Given by SOH ---  TEXT   --- ETX/ETB
+                    constexpr transmission(table::C0 t = table::C0::STX) : prefix(t, sequence::types::TRANSMISSION) {}
 
-                    constexpr transmission(table::C0 t = table::C0::STX) : prefix(t, sequence::types::TRANSMISSION) {
-                        if (t == table::C0::STX) {
-                            type = types::TEXT;
-                        } else if (t == table::C0::SOH) {
-                            type = types::HEADER;
+                    constexpr transmission(table::C0 t, const std::vector<char>& any, table::C0 Tail = table::C0::ETX) : prefix(t, sequence::types::TRANSMISSION), data(any), tail(Tail) {}
+
+                    constexpr transmission(const std::vector<char>& head, transmission* body) : prefix(table::C0::SOH, sequence::types::TRANSMISSION), data(head), nextBlock(body) {}
+
+                    constexpr transmission(std::string_view simpleText) : prefix(table::C0::STX, sequence::types::TRANSMISSION) {
+                        data.reserve(simpleText.size());
+                        for (char c : simpleText) data.push_back(c);
+                    }
+
+                    constexpr transmission compile(const std::vector<std::vector<char>>& packets) const {
+                        if (packets.empty()) return *this; // No packets to compile, return the current transmission
+
+                        transmission* current = nullptr;
+                        transmission* head = nullptr;
+
+                        for (const auto& packet : packets) {
+                            transmission* newBlock = new transmission(packet, nullptr);
+
+                            if (!head) {
+                                head = newBlock;
+                            } else {
+                                current->nextBlock = newBlock;
+                            }
+
+                            current = newBlock;
                         }
-                    }
 
-                    constexpr transmission(std::string_view simpleText) : prefix(table::C0::STX, sequence::types::TRANSMISSION), type(types::TEXT) {
-                        primary.reserve(simpleText.size());
-                        for (char c : simpleText) primary.push_back(c);
-                    }
-
-                    constexpr transmission compile(const std::vector<char>& heading, const std::vector<char>& text = {}) const {
-                        transmission result = *this; // Copy contents
-                        result.primary = heading;
-                        result.secondary = text;
-                        return result;
+                        return *head; // Return the head of the linked list
                     }
 
                     constexpr void toString(std::string& output) const override {
-                        if (type == types::HEADER) output += GGUI::table::toString(table::C0::SOH);
-                        else                       output += GGUI::table::toString(table::C0::STX);
+                        output += GGUI::table::toString(header);
 
-                        output.append(primary.begin(), primary.end());
+                        output.append(data.begin(), data.end());
 
-                        if (!secondary.empty()) {
-                            output += GGUI::table::toString(table::C0::STX);
-                            output.append(secondary.begin(), secondary.end());
+                        if (nextBlock) {
+                            nextBlock->toString(output);
                         } else {
-                            if (type == types::HEADER)  output += GGUI::table::toString(table::C0::ETB);
-                            else                        output += GGUI::table::toString(table::C0::ETX);
+                            output += GGUI::table::toString(tail);
                         }
                     }
 
                     constexpr void toString(writerView<char>& preAllocated) const override {
-                        if (type == types::HEADER) GGUI::table::toString(preAllocated, table::C0::SOH);
-                        else                       GGUI::table::toString(preAllocated, table::C0::STX);
+                        GGUI::table::toString(preAllocated, header);
 
-                        for (const auto& c : primary) {
+                        for (const auto& c : data) {
                             GGUI::table::toString(preAllocated, c);
                         }
 
-                        if (!secondary.empty()) {
-                            GGUI::table::toString(preAllocated, table::C0::STX);
-                            for (const auto& c : secondary) {
-                                GGUI::table::toString(preAllocated, c);
-                            }
+                        if (nextBlock) {
+                            nextBlock->toString(preAllocated);
                         } else {
-                            if (type == types::HEADER)  GGUI::table::toString(preAllocated, table::C0::ETB);
-                            else                        GGUI::table::toString(preAllocated, table::C0::ETX);
+                            GGUI::table::toString(preAllocated, tail);
                         }
                     }
                 };

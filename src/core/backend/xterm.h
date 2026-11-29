@@ -51,7 +51,7 @@ namespace GGUI::terminal::xterm {
             DECSDM = 80,                            //  Enable Sixel Display Mode (DECSDM), VT330, VT340, VT382.
             DECNCSM = 95,                            //  Do not clear screen when DECCOLM is set/reset (DECNCSM), VT510 and up.
             sendMouseXYOnPressAndRelease = 1000,            //  Send Mouse X & Y on button press and release.  See the section Mouse Tracking.  This is the X11 xterm mouse protocol.
-            useHiliteMouseTracking = 1001,                //  Use Hilite Mouse Tracking, xterm.
+            useHighliteMouseTracking = 1001,                //  Use Highlite Mouse Tracking, xterm.
             useCellMotionMouseTracking = 1002,            //  Use Cell Motion Mouse Tracking, xterm.  See the section Button-event tracking.
             useAllMotionMouseTracking = 1003,            //  Use All Motion Mouse Tracking, xterm.  See the section Any-event tracking.
             sendFocusEvents = 1004,                    //  Send FocusIn/FocusOut events, xterm.

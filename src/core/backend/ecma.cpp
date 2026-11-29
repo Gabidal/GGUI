@@ -134,9 +134,21 @@ namespace GGUI::terminal::ecma {
                 };
 
             } else if (header == table::C1::APC || header == table::C1::DCS || header == table::C1::OSC || header == table::C1::PM || header == table::C1::SOS) {
+                size_t stringTerminatorIndex = 0;
+                
+                // Find string terminator ST
+                for (; stringTerminatorIndex < input.size(); stringTerminatorIndex++) {
+                    if (static_cast<table::C1>(input[stringTerminatorIndex]) == table::C1::ST) break;
+                }
 
-                TODO("Implement parsing for APC, DCS, OSC, PM, and SOS sequences.");
-                return {0, nullptr};
+                if (stringTerminatorIndex == 0 || stringTerminatorIndex == input.size()) {
+                    throw std::runtime_error("String terminator not found for C1 sequence.");
+                }
+
+                return {
+                    stringTerminatorIndex + 1,
+                    new sequence::string(header, std::vector<char>(input.begin() + 1, input.begin() + stringTerminatorIndex))
+                };
 
             } else {    TODO("Implement parsing for other C1 sequences.");
                 return {0, nullptr};
@@ -153,6 +165,76 @@ namespace GGUI::terminal::ecma {
             return {1 + 1, result};
         }
 
+        std::pair<size_t, sequence::base*> parseSTXTransmission(std::string_view input) {
+            if (static_cast<table::C0>(input.front()) != table::C0::STX) return {0, nullptr};
+
+            // Find end of STX transmission, e.g ETX or ETB
+            size_t endOfTransmission = 0;
+
+            for (; endOfTransmission < input.size(); endOfTransmission++) {
+                if (
+                    static_cast<table::C0>(input[endOfTransmission]) == table::C0::ETX || 
+                    static_cast<table::C0>(input[endOfTransmission]) == table::C0::ETB ||
+                    static_cast<table::C0>(input[endOfTransmission]) == table::C0::EOT
+                ) break;
+            }
+
+            if (endOfTransmission == 0 || endOfTransmission == input.size()) {
+                throw std::runtime_error("End of transmission not found for STX sequence.");
+            }
+
+            return {
+                endOfTransmission + 1,
+                new sequence::transmission(
+                    table::C0::STX,
+                    std::vector<char>(input.begin() + 1, input.begin() + endOfTransmission), 
+                    static_cast<table::C0>(input[endOfTransmission])
+                )
+            };
+        }
+
+        std::pair<size_t, sequence::base*> parseSOHTransmission(std::string_view input) {
+            if (static_cast<table::C0>(input.front()) != table::C0::SOH) return {0, nullptr};
+
+            // Find end of SOH transmission e.g: ETX, ETB or STX which will call parseSTXTransmission
+            size_t endOfHeaderTransmission = 0;
+
+            for (; endOfHeaderTransmission < input.size(); endOfHeaderTransmission++) {
+                if (
+                    static_cast<table::C0>(input[endOfHeaderTransmission]) == table::C0::ETX || 
+                    static_cast<table::C0>(input[endOfHeaderTransmission]) == table::C0::ETB || 
+                    static_cast<table::C0>(input[endOfHeaderTransmission]) == table::C0::STX ||
+                    static_cast<table::C0>(input[endOfHeaderTransmission]) == table::C0::EOT
+                ) break;
+            }
+
+            if (endOfHeaderTransmission == 0 || endOfHeaderTransmission == input.size()) {
+                throw std::runtime_error("End of transmission not found for SOH sequence.");
+            }
+
+            if (static_cast<table::C0>(input[endOfHeaderTransmission]) == table::C0::STX) {
+                // Parse the STX transmission
+                auto [stxLength, stxSequence] = parseSTXTransmission(input.substr(endOfHeaderTransmission));
+
+                return {
+                    endOfHeaderTransmission + stxLength,
+                    new sequence::transmission(
+                        std::vector<char>(input.begin() + 1, input.begin() + endOfHeaderTransmission),
+                        static_cast<transmission*>(stxSequence)
+                    )
+                };
+            } else {
+                return {
+                    endOfHeaderTransmission + 1,
+                    new sequence::transmission(
+                        table::C0::SOH,
+                        std::vector<char>(input.begin() + 1, input.begin() + endOfHeaderTransmission),
+                        static_cast<table::C0>(input[endOfHeaderTransmission])
+                    )
+                };
+            }
+        }
+
         std::pair<size_t, sequence::base*> parsePostfixForC0(std::string_view input) {
             // First try independent function sequence matching
             auto [independentSize, independentSequence] = parseIndependentFunctions(input);
@@ -161,9 +243,14 @@ namespace GGUI::terminal::ecma {
 
             if (!GGUI::table::contains<table::C0>(input.front())) return {0, nullptr};
 
-            TODO("This could be wrong!")
-            // Assume C0 to be single byte sequence.
-            return {1, new sequence::prefix<table::C0>(static_cast<table::C0>(input.front()))};
+            if (static_cast<table::C0>(input.front()) == table::C0::SOH) {
+                return parseSOHTransmission(input);
+            } else if (static_cast<table::C0>(input.front()) == table::C0::STX) {
+                return parseSTXTransmission(input);
+            } else {
+                // Assume C0 to be single byte sequence if it is not a transmission
+                return {1, new sequence::prefix<table::C0>(static_cast<table::C0>(input.front()))};
+            }    
         }
 
         void parseGraphicCharacters(std::string_view input) {
@@ -1429,100 +1516,102 @@ namespace GGUI::terminal::ecma {
                 currentStates->transmission.addToQueue(answer);
             }
 
-            void operate_START_OF_TRANSMISSION(sequence::base*) {
-                auto currentParsingIndex = currentStates->ecmaComponents.currentParsingSequenceIndex;
-                auto& callBacks = currentStates->ecmaComponents.callBacks;
+            void operate_START_OF_TRANSMISSION(sequence::base*) {}
+            // void operate_START_OF_TRANSMISSION(sequence::base*) {
+            //     auto currentParsingIndex = currentStates->ecmaComponents.currentParsingSequenceIndex;
+            //     auto& callBacks = currentStates->ecmaComponents.callBacks;
 
-                auto callBackHandler = [](callBack self, size_t& callBackIndex, size_t& parsingIndex, std::vector<sequence::base*>& parsed){
-                    auto currentTransmission = static_cast<sequence::prefix<table::C0>*>(parsed[parsingIndex]);
+            //     auto callBackHandler = [](callBack self, size_t& callBackIndex, size_t& parsingIndex, std::vector<sequence::base*>& parsed){
+            //         auto currentTransmission = static_cast<sequence::prefix<table::C0>*>(parsed[parsingIndex]);
 
-                    sequence::transmission result(currentTransmission->getValue());
+            //         sequence::transmission result(currentTransmission->getValue());
 
-                    size_t primaryTransmissionEnd = self.end;
+            //         size_t primaryTransmissionEnd = self.end;
                     
-                    bool dualCallBackCombine = (
-                        primaryTransmissionEnd == 0 && 
-                        currentStates->ecmaComponents.callBacks.back().start > self.start &&
-                        result.type == sequence::transmission::types::HEADER
-                    );
+            //         bool dualCallBackCombine = (
+            //             primaryTransmissionEnd == 0 && 
+            //             currentStates->ecmaComponents.callBacks.back().start > self.start &&
+            //             static_cast<table::C0>(result.getAsInt()) == table::C0::SOH
+            //         );
                     
-                    if (dualCallBackCombine) {  // the second callBack is an start of text transmission block, which will indicate our primary set end.
-                        primaryTransmissionEnd = currentStates->ecmaComponents.callBacks[callBackIndex + 1].start - 1;   // -1 to ignore the STX/ETX/ETB of the second transmission block
-                    }
+            //         if (dualCallBackCombine) {  // the second callBack is an start of text transmission block, which will indicate our primary set end.
+            //             primaryTransmissionEnd = currentStates->ecmaComponents.callBacks[callBackIndex + 1].start - 1;   // -1 to ignore the STX/ETX/ETB of the second transmission block
+            //         }
 
-                    size_t actualTransmissionEnd = primaryTransmissionEnd;
+            //         size_t actualTransmissionEnd = primaryTransmissionEnd;
                     
-                    std::vector<char> primary;
-                    primary.resize(primaryTransmissionEnd - self.start + 1);
+            //         std::vector<char> primary;
+            //         primary.resize(primaryTransmissionEnd - self.start + 1);
 
-                    // Now we can safely copy all graphical character parsed sequences into primary set
-                    for (size_t i = self.start + 1; i <= primaryTransmissionEnd; i++) {
-                        auto& s = parsed[i];
+            //         // Now we can safely copy all graphical character parsed sequences into primary set
+            //         for (size_t i = self.start + 1; i <= primaryTransmissionEnd; i++) {
+            //             auto& s = parsed[i];
 
-                        if (s->getType() != sequence::types::GRAPHICAL_CHARACTER) {
-                            GGUI::logger::log("Non-graphical transmission block found!");
-                            continue;
-                        }
+            //             if (s->getType() != sequence::types::GRAPHICAL_CHARACTER) {
+            //                 GGUI::logger::log("Non-graphical transmission block found!");
+            //                 continue;
+            //             }
 
-                        char gc = static_cast<sequence::graphicalCharacter*>(s)->getValue();
+            //             char gc = static_cast<sequence::graphicalCharacter*>(s)->getValue();
 
-                        // i - , because primary starts from zero where as our indexing does not
-                        primary[i - self.start] = gc;
-                    }
+            //             // i - , because primary starts from zero where as our indexing does not
+            //             primary[i - self.start] = gc;
+            //         }
 
-                    result.primary = std::move(primary);
+            //         result.data = std::move(primary);
 
-                    if (dualCallBackCombine) {
-                        auto& body = currentStates->ecmaComponents.callBacks[callBackIndex + 1];
-                        std::vector<char> secondary;
-                        secondary.resize(body.end - body.start + 1);
+            //         if (dualCallBackCombine) {
+            //             auto& body = currentStates->ecmaComponents.callBacks[callBackIndex + 1];
+            //             std::vector<char> secondary;
+            //             secondary.resize(body.end - body.start + 1);
 
-                        for (size_t i = body.start + 1; i <= body.end; i++) {
-                            auto& s = parsed[i];
+            //             for (size_t i = body.start + 1; i <= body.end; i++) {
+            //                 auto& s = parsed[i];
 
-                            if (s->getType() != sequence::types::GRAPHICAL_CHARACTER) {
-                                GGUI::logger::log("Non-graphical transmission block found!");
-                                continue;
-                            }
+            //                 if (s->getType() != sequence::types::GRAPHICAL_CHARACTER) {
+            //                     GGUI::logger::log("Non-graphical transmission block found!");
+            //                     continue;
+            //                 }
 
-                            char gc = static_cast<sequence::graphicalCharacter*>(s)->getValue();
+            //                 char gc = static_cast<sequence::graphicalCharacter*>(s)->getValue();
 
-                            // i - , because secondary starts from zero where as our indexing does not
-                            secondary[i - body.start] = gc;
-                        }
+            //                 // i - , because secondary starts from zero where as our indexing does not
+            //                 secondary[i - body.start] = gc;
+            //             }
 
-                        result.secondary = std::move(secondary);
+            //             result.secondary = std::move(secondary);
 
-                        actualTransmissionEnd = body.end;
-                    }
+            //             actualTransmissionEnd = body.end;
+            //         }
 
-                    // Now we can remove all prefixes from the parsed
-                    parsed.erase(
-                        parsed.begin() + self.start,
-                        parsed.begin() + actualTransmissionEnd + 1
-                    );
+            //         // Now we can remove all prefixes from the parsed
+            //         parsed.erase(
+            //             parsed.begin() + self.start,
+            //             parsed.begin() + actualTransmissionEnd + 1
+            //         );
 
-                    // Adjust parsing index
-                    parsingIndex -= (actualTransmissionEnd - self.start + 1);
-                };
+            //         // Adjust parsing index
+            //         parsingIndex -= (actualTransmissionEnd - self.start + 1);
+            //     };
 
-                // We can use non-terminated callback mean that of end of header and start of body
-                callBacks.push_back({
-                    currentParsingIndex+1,  // Ignore current sequence
-                    0,
-                    callBackHandler
-                });
-            }
+            //     // We can use non-terminated callback mean that of end of header and start of body
+            //     callBacks.push_back({
+            //         currentParsingIndex+1,  // Ignore current sequence
+            //         0,
+            //         callBackHandler
+            //     });
+            // }
 
-            void operate_END_OF_TRANSMISSION(sequence::base*) {
-                // Check that a open-ended transmission exists.
-                if (currentStates->ecmaComponents.callBacks.empty() || currentStates->ecmaComponents.callBacks.back().end != 0) {
-                    GGUI::logger::log("Unexpected EOT/ETX/ETB!");
-                    return;
-                }
+            void operate_END_OF_TRANSMISSION(sequence::base*) {}
+            // void operate_END_OF_TRANSMISSION(sequence::base*) {
+            //     // Check that a open-ended transmission exists.
+            //     if (currentStates->ecmaComponents.callBacks.empty() || currentStates->ecmaComponents.callBacks.back().end != 0) {
+            //         GGUI::logger::log("Unexpected EOT/ETX/ETB!");
+            //         return;
+            //     }
 
-                currentStates->ecmaComponents.callBacks.back().end = currentStates->ecmaComponents.currentParsingSequenceIndex;
-            }
+            //     currentStates->ecmaComponents.callBacks.back().end = currentStates->ecmaComponents.currentParsingSequenceIndex;
+            // }
         }
 
         namespace miscellaneousControlFunctions {
