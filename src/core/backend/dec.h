@@ -11,6 +11,22 @@ namespace GGUI::terminal {
         * URL: https://vt100.net/docs/
     */
     namespace dec {
+        constexpr auto toInt = ecma::table::toInt;
+        
+        // Inter DEC terminal sequence helpers
+        namespace sequence {
+            constexpr ecma::sequence::parameter::numeric specialParameter(ecma::table::parameters value, ecma::sequence::parameter::numeric::types clarifyType = ecma::sequence::parameter::numeric::types::LETTER) {
+                return ecma::sequence::parameter::numeric{
+                    {
+                        {
+                            static_cast<uint16_t>(value),
+                            clarifyType
+                        }
+                    }
+                };
+            }
+        }
+
         namespace VT100 {
             extern ecma::configuration::cellPatch csiPatch;
 
@@ -39,8 +55,6 @@ namespace GGUI::terminal {
             };
 
             namespace table {
-                constexpr auto toInt = ecma::table::toInt;
-
                 /**
                     * NOTE: When using this table, please cast it into ecma::table::finalWithoutIntermediate because this table represents that 7'th column in finalWithoutIntermediates!
                     */
@@ -306,7 +320,21 @@ namespace GGUI::terminal {
                 ASCII_EMULATION                 = 46,   //
             };
 
+            enum class modeTypes : uint8_t {
+                __min = 18,
+
+                DEFAULT = __min,
+
+                PRINTER_FORM_FEED                   = 18,           // Printer form feed (DECPFF)
+                PRINTER_EXTENT                      = 19,           // Printer extent (DECPEX)
+                TEXT_CURSOR_ENABLE                  = 25,           // Text cursor enable (DECTCEM)
+                NATIONAL_REPLACEMENT_CHARACTER_SET  = 42,           // National replacement character set (DECNRCM)
+
+                __max,
+            };
+
             struct alignas(32) components {
+                ecma::mode::base<modeTypes> modes;
                 std::vector<deviceAttributeResponseTable> activeDeviceAttributes;
                 bool enabled = false;
                 
@@ -369,7 +397,26 @@ namespace GGUI::terminal {
                 ASCII_EMULATION                 = 46,   //
             };
 
+            enum class modeTypes : uint8_t {
+                __min = 60,
+
+                DEFAULT = __min,
+
+                HORIZONTAL_CURSOR_COUPLING      = 60,   // Horizontal cursor coupling (DECHCCM) <This control function is permanently reset.>
+                VERTICAL_CURSOR_COUPLING        = 61,   // Vertical cursor coupling (DECVCCM)
+                PAGE_CURSOR_COUPLING            = 64,   // Page cursor coupling (DECPCCM)
+                NUMERIC_KEYPAD                  = 66,   // Numeric keypad (DECNKM)
+                BACKARROW_KEY                   = 67,   // Backarrow key (DECBKM)
+                KEYBOARD_USAGE                  = 68,   // Keyboard usage (DECKBUM)
+                VERTICAL_SPLIT_SCREEN           = 69,   // Vertical split screen (DECVSSM)
+                TRANSMIT_RATE_LIMITING          = 73,   // Transmit rate limiting (DECXRLM)
+                KEYBOARD_POSITION               = 81,   // Keyboard position (DECKPM)
+
+                __max,
+            };
+
             struct alignas(32) components {
+                ecma::mode::base<modeTypes> modes;
                 std::vector<deviceAttributeResponseTable> activeDeviceAttributes;
                 bool enabled = false;
                 

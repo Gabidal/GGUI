@@ -881,6 +881,10 @@ namespace GGUI {
 
                         prefix<table::C1>(table::C1::ST).toString(output);
                     }
+
+                    constexpr std::string_view preview() const {
+                        return std::string_view(characters.data(), characters.size());
+                    }
                 };
 
                 // Used as second pass post-processing via the callbacks

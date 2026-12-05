@@ -408,16 +408,16 @@ namespace GGUI{
         );
         static_assert(std::is_unsigned_v<containerType>, "Underlying enum's container type must be unsigned!");
         static_assert(
-            static_cast<containerType>(enumType::__max) <= std::numeric_limits<containerType>::digits, 
+            static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min) <= std::numeric_limits<containerType>::digits,
             "__max overflows containerType max bit!"
         );
     protected:
         containerType data;
 
         constexpr containerType toBitMask(enumType t) const {
-            if (t <= enumType::__min) return 0;
+            if (static_cast<containerType>(t) <= static_cast<containerType>(enumType::__min)) return 0;
 
-            return static_cast<containerType>(1) << (static_cast<containerType>(t) - 1);
+            return static_cast<containerType>(1) << (static_cast<containerType>(t) - static_cast<containerType>(enumType::__min) - 1);
         }
     public:
         constexpr linearMask(enumType initValue = enumType::DEFAULT) : data(toBitMask(initValue)) {}
@@ -454,7 +454,7 @@ namespace GGUI{
         constexpr std::vector<enumType> getAll() const {
             std::vector<enumType> result;
 
-            for (containerType i = static_cast<containerType>(enumType::__min); i <= static_cast<containerType>(enumType::__max); ++i) {
+            for (containerType i = 0; i < static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min); ++i) {
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != 0) {
                     result.push_back(static_cast<enumType>(i));
@@ -507,10 +507,10 @@ namespace GGUI{
         constexpr containerType getData() const { return data; }
 
         template<typename otherEnumType, typename OtherContainerType = std::underlying_type_t<otherEnumType>>
-        constexpr linearMask operator=(const linearMask<otherEnumType, OtherContainerType>& other) {
+        constexpr linearMask& operator=(const linearMask<otherEnumType, OtherContainerType>& other) {
             static_assert(  // Make sure that the incoming type is same or atleast smaller
                 (std::is_same_v<OtherContainerType, containerType>) ||
-                (sizeof(OtherContainerType) <= sizeof(containerType)),
+                sizeof(OtherContainerType) <= sizeof(containerType),
                 "Only injection of container type is allowed!"
             );
 
@@ -522,7 +522,8 @@ namespace GGUI{
 
             // DEFAULT values is not needed to be checked.
 
-            data = other.getData();
+            // Shift the incoming bitMask into their real positions.
+            data = other.getData() + static_cast<containerType>(otherEnumType::__min);
             return *this;
         }
     };

@@ -139,6 +139,17 @@ namespace GGUI::terminal::dec {
                 }
             }
         }
+
+        void activateDECVT220Modes() {
+            static std::string activateModesString = ecma::sequence::toString(
+                VT100::sequences::modeSettingFunctions::RESET_MODE.compile({
+                    static_cast<VT100::modeTypes>(modeTypes::TEXT_CURSOR_ENABLE)
+                })
+            );
+
+            // Transmit the sequence
+            currentStates->transmission.addToQueue(activateModesString);
+        }
     }
 
     namespace VT420 {
@@ -206,6 +217,7 @@ namespace GGUI::terminal::dec {
 
         if (VT220Components.enabled) {
             pages.patch(VT220::csiPatch, ecma::configuration::repertoire::C1);
+            VT220::activateDECVT220Modes();
         }
 
         if (VT420Components.enabled) {

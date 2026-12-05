@@ -35,8 +35,8 @@ namespace GGUI::DRM {
 
         // Update mouse position from packet
         if (packetInput->mouse.x() >= 0 && packetInput->mouse.y() >= 0) {
-            currentMouse.position.x() = packetInput->mouse.x();
-            currentMouse.position.y() = packetInput->mouse.y();
+            terminal::currentStates->keyRegistry->activeMouse.position.x() = packetInput->mouse.x();
+            terminal::currentStates->keyRegistry->activeMouse.position.y() = packetInput->mouse.y();
         }
 
         // Handle control key modifiers

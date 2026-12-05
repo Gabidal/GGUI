@@ -16,20 +16,6 @@
 #include "converter.h"
 
 namespace GGUI{
-    static struct alignas(8) mouse {
-        enum class states : uint8_t {
-            DISABLE,
-            ENABLE
-        } state = states::DISABLE;
-        
-        IVector2 position = {};
-
-        constexpr bool collides(element* other) {
-            IVector3 tmp(position);
-            return utils::collides(other, tmp);
-        }
-    } currentMouse;
-
     namespace core{
         class bufferCapture;
 

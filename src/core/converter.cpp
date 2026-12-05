@@ -94,7 +94,7 @@ namespace GGUI::converter {
                 if (!currentElement->getDisplay())
                     continue;   // Skip eventhandlers where their host is not active
                 
-                bool overlapsWithMouse = currentMouse.collides(currentElement);
+                bool overlapsWithMouse = terminal::currentStates->keyRegistry->activeMouse.collides(currentElement->getAsRectangle());
 
                 const std::vector<event::action>& currentEventhandlers = currentElement->getEventHandlers();
 
@@ -160,7 +160,7 @@ namespace GGUI::converter {
 
                 // If the current event handler is not focused, then we can check wether to set it on/off onHovering
                 if (currentElement != core::focusedOn) {
-                    if (currentMouse.state != mouse::states::ENABLE) {
+                    if (terminal::currentStates->keyRegistry->activeMouse.state != converter::input::mouse::states::ENABLE) {
                         if (overlapsWithMouse){
                             core::hoveredOn.link(currentElement);
                         }
@@ -350,7 +350,7 @@ namespace GGUI::converter {
             } while ((size_t)Current_Index < handlers.size() && handlers[(size_t)Current_Index] == core::main);
 
             // Now update the hovered element with the new index
-            currentMouse.state = mouse::states::DISABLE;
+            terminal::currentStates->keyRegistry->activeMouse.state = converter::input::mouse::states::DISABLE;
             core::hoveredOn.link(handlers[(size_t)Current_Index]);
         }
 

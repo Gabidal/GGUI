@@ -97,6 +97,19 @@ namespace GGUI::converter {
             }
         };
 
+        struct alignas(8) mouse {
+            enum class states : uint8_t {
+                DISABLE,
+                ENABLE
+            } state = states::DISABLE;
+            
+            IVector2 position = {};
+
+            constexpr bool collides(rectangle other) {
+                return other.hits(position);
+            }
+        };
+
         using allKeys = std::array<key, table::getSize<key::types>()>;
 
         /**
@@ -109,6 +122,8 @@ namespace GGUI::converter {
             // Terminal modules will write into these. Afterwards read from output converter.
             allKeys currentKeyboardState = {};
             allKeys previousKeyboardState = {};     // used to compare changed states.
+
+            mouse activeMouse;
 
             std::thread pollingThread;
 

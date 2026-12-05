@@ -305,6 +305,9 @@ namespace GGUI::terminal {
         // Transmit the sequence
         transmission.addToQueue(queryDeviceAttribute);
 
+        // Call additional identification requests needed by 3'rd party modules
+        xtermComponents.requestCustomIdentification();
+
         // Wait for parsed answer
         transmission.waitForInput();
 

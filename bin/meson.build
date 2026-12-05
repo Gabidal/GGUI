@@ -231,13 +231,9 @@ if not is_cross
   endif
 endif
 
-# Test target: use exported artifacts to mirror original run.sh
-native_archive_directory = include_directories('..', 'export')
-
 # Build the main demo executable linked with the core library
 executable(
   'ggui',
-  include_directories: native_archive_directory,
   link_with: ggui_core,
   install: true,
   pie: enable_pic_pie
@@ -260,6 +256,9 @@ if clang_tidy.found()
     ]
   )
 endif
+
+# Test target: use exported artifacts to mirror original run.sh
+native_archive_directory = include_directories('..', 'export')
 
 # Test target: link with exported lib and include exported header
 tester = executable(

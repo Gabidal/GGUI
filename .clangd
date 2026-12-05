@@ -1,0 +1,7 @@
+# clangd was taking the testers and their includes of ggui.h into main ggui lib code, this should prevent that.
+If:
+  PathMatch:
+    - bin/analytics/timingWrappers/.*\.cpp
+    - test/tester\.cpp
+Index:
+  Background: Skip

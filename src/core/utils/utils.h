@@ -34,29 +34,6 @@ namespace GGUI{
 
     namespace utils{
         /**
-         * @brief Checks if two rectangles collide.
-         *
-         * This function determines whether two rectangles, defined by their top-left
-         * corners and dimensions, overlap in a 2D space.
-         *
-         * @param A The top-left corner of the first rectangle as a IVector3.
-         * @param B The top-left corner of the second rectangle as a IVector3.
-         * @param A_Width The width of the first rectangle.
-         * @param A_Height The height of the first rectangle.
-         * @param B_Width The width of the second rectangle.
-         * @param B_Height The height of the second rectangle.
-         * @return true if the rectangles overlap, false otherwise.
-         */
-        constexpr bool collides(IVector3 A, IVector3 B, int A_Width = 1, int A_Height = 1, int B_Width = 1, int B_Height = 1) noexcept {
-            return (
-                A.x() < B.x() + B_Width &&
-                A.x() + A_Width > B.x() &&
-                A.y() < B.y() + B_Height &&
-                A.y() + A_Height > B.y()
-            );
-        }
-
-        /**
          * @brief Checks if a bit is set in a char.
          * @details This function takes a char and an index as input and checks if the bit at the specified index is set.
          *          It returns true if the bit is set and false if it is not.
