@@ -208,13 +208,13 @@ namespace GGUI::terminal::xterm {
 
     void activateXtermModes() {
         static std::string activateAllMouseEventReportingMode = ecma::sequence::toString(
-            dec::VT100::sequences::modeSettingFunctions::RESET_MODE.compile({
-                static_cast<dec::VT100::modeTypes>(table::modeTypes::useAllMotionMouseTracking)
+            sequences::modeSettingFunctions::RESET_PRIVATE_MODE.compile({
+                table::modeTypes::useAllMotionMouseTracking
             })
         );
         static std::string activateSGRMouseEventReportingMode = ecma::sequence::toString(
-            dec::VT100::sequences::modeSettingFunctions::RESET_MODE.compile({
-                static_cast<dec::VT100::modeTypes>(table::modeTypes::enableSGRMouseMode)
+            sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
+                table::modeTypes::enableSGRMouseMode
             })
         );
 
@@ -238,7 +238,7 @@ namespace GGUI::terminal::xterm {
     }
 
     bool components::verifyExtensions(ecma::sequence::base* parsed) {
-        if (parsed->getType() != ecma::sequence::types::STRING) return false;   // XTerm 95 does not qualify
+        if (parsed->getType() != ecma::sequence::types::STRING || enabled) return false;   // XTerm 95 does not qualify
         
         validateXTVersionDCS(parsed);
 

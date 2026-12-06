@@ -194,6 +194,8 @@ namespace GGUI::terminal::dec {
     }
 
     bool components::verifyExtensions(ecma::sequence::base* parsed) {
+        if (isEnabled()) return false;
+
         if (
             parsed->getType() == ecma::sequence::types::CSI && 
             (ecma::table::finalWithoutIntermediate)parsed->getPostfix().getFinalByte() == ecma::table::finalWithoutIntermediate::DA
