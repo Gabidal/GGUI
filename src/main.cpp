@@ -10,11 +10,25 @@ int main() {
     
     pauseGGUI([&app](){
         app.setContent(
-          (new listView{
-            (new textField("Welcome to GGUI!"))->setTextAlignment(textField::alignments::CENTER),
-          })->setVertical()->setPosition({0.5f, 0.5f})
+            (new listView{
+                // You want press this one, since it does not have an on_click handle
+                (new textField("You Can't press me"))->setTextAlignment(
+                    textField::alignments::CENTER
+                )->setPosition({0, 0.5f}),
+                
+                // This one you can press because of the on_click event present
+                (new textField("You Can press me"))->setTextAlignment(
+                    textField::alignments::CENTER
+                )->setPosition({1.0f, 0.5f})->onClick(
+                    [](converter::output::event::base*) -> action::responses {
+                        return action::responses::DONE;
+                    }
+                ),
+              
+            })->setDynamic(false)->setDimensions({1.0f, 1.0f})->setBackgroundColor(COLOR::AQUA)
         );
     });
 
-    waitForTermination(); // Wait until user gives signal to close (ctrl+c)
+    // Your program...
+    GGUI::waitForTermination();
 }

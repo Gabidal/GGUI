@@ -288,6 +288,12 @@ namespace GGUI::terminal {
         queryInput();
     }
 
+    void query::send(const ecma::sequence::base& parsed) {
+        std::string output;
+        parsed.toString(output);
+        addToQueue(output);
+    }
+
     bool query::waitForInput() {
         std::unique_lock lock(mutex);
         // Only wait for some time and not stall
@@ -298,12 +304,10 @@ namespace GGUI::terminal {
     }
 
     void base::enableExtensions() {
-        static std::string queryDeviceAttribute = ecma::sequence::toString(ecma::sequences::miscellaneousControlFunctions::DEVICE_ATTRIBUTES.compile({}));
-
         std::vector<ecma::sequence::base*> unwantedSequences;
 
         // Transmit the sequence
-        transmission.addToQueue(queryDeviceAttribute);
+        transmission.send(ecma::sequences::miscellaneousControlFunctions::DEVICE_ATTRIBUTES.compile({}));
 
         // Call additional identification requests needed by 3'rd party modules
         xtermComponents.requestCustomIdentification();

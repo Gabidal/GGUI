@@ -38,8 +38,7 @@ namespace GGUI::terminal::xterm {
         namespace mouseFunctions {
             bool decodeMouseButtons(const ecma::sequence::parameter::numeric& encoded, ecma::sequence::prefix<ecma::table::finalWithoutIntermediate> tail) {
                 if (
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useCellMotionMouseTracking) &&
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useAllMotionMouseTracking) && 
+                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useAllMotionMouseTracking) &&
                     !currentStates->xtermComponents.enabledModes.at(table::modeTypes::sendMouseXYOnPressAndRelease)
                 ) return false;
 
@@ -140,7 +139,6 @@ namespace GGUI::terminal::xterm {
 
             void decodeMouseCoordinates(const std::span<ecma::sequence::parameter::numeric> params, bool confirmedMotion) {
                 if (
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useCellMotionMouseTracking) &&
                     !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useAllMotionMouseTracking) && 
                     !currentStates->xtermComponents.enabledModes.at(table::modeTypes::sendMouseXYOnPressAndRelease) && 
                     !confirmedMotion
@@ -206,21 +204,21 @@ namespace GGUI::terminal::xterm {
         }
     }
 
+    // this is a GGUI specific modes for the UI to work, these are not for general use!
     void activateXtermModes() {
-        static std::string activateAllMouseEventReportingMode = ecma::sequence::toString(
-            sequences::modeSettingFunctions::RESET_PRIVATE_MODE.compile({
+        currentStates->transmission.send(
+            sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
+                dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
                 table::modeTypes::useAllMotionMouseTracking
             })
         );
-        static std::string activateSGRMouseEventReportingMode = ecma::sequence::toString(
+
+        currentStates->transmission.send(
             sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
+                dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
                 table::modeTypes::enableSGRMouseMode
             })
         );
-
-        // Transmit the sequences
-        currentStates->transmission.addToQueue(activateAllMouseEventReportingMode);
-        currentStates->transmission.addToQueue(activateSGRMouseEventReportingMode);
     }
 
     void components::validateXTVersionDCS(ecma::sequence::base* input) {
@@ -257,11 +255,8 @@ namespace GGUI::terminal::xterm {
     }
 
     void components::requestCustomIdentification() {
-        static std::string xtVersionString = ecma::sequence::toString(
+        currentStates->transmission.send(
             sequences::miscellaneousControlFunctions::REQUEST_XTVERSION.compile()
         );
-
-        // Transmit the sequence
-        currentStates->transmission.addToQueue(xtVersionString);
     }
 }

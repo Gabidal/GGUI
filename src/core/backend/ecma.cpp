@@ -1500,20 +1500,14 @@ namespace GGUI::terminal::ecma {
             }
 
             void operate_ENQUIRY(sequence::base*) {
-                std::string answer;
-
                 // triggers on first use.
                 static bool hiddenState_isFirstEnquiry = false;
 
                 if (!hiddenState_isFirstEnquiry) {
-                    static const sequence::transmission response("GGUI"); 
-
-                    response.toString(answer);
+                    currentStates->transmission.send(sequence::transmission("GGUI"));
                 } else {
                     TODO("Implement response for subsequent ENQUIRY signals. This could include system status, version info, etc.");
                 }
-
-                currentStates->transmission.addToQueue(answer);
             }
 
             void operate_START_OF_TRANSMISSION(sequence::base*) {}
@@ -1648,10 +1642,7 @@ namespace GGUI::terminal::ecma {
 
                     constexpr uint32_t GGUI_SINGLE_VALUE_IDENTIFIER = 733;
 
-                    std::string response;
-                    miscellaneousControlFunctions::DEVICE_ATTRIBUTES.compile({GGUI_SINGLE_VALUE_IDENTIFIER}).toString(response);
-
-                    currentStates->transmission.addToQueue(response);
+                    currentStates->transmission.send(miscellaneousControlFunctions::DEVICE_ATTRIBUTES.compile({GGUI_SINGLE_VALUE_IDENTIFIER}));
                 } else {
                     // This needs to be already overridden via the DEC page re-route, something went wrong here...
                     GGUI::logger::log("ERROR: Unjustified device identification: " + std::to_string(deviceType));

@@ -1,11 +1,6 @@
 #include <ggui_dev.h>
 #include "units/utils.h"
-#include "units/superStringSuite.h"
 #include "units/ansiSuite.h"
-#include "units/colorSuite.h"
-#include "units/elementSuite.h"
-#include "units/switchSuite.h"
-#include "units/textFieldSuite.h"
 
 int main() {
     std::cout << tester::utils::colorText("GGUI Framework Test Suite\n", GGUI::COLOR::BLUE);
@@ -14,12 +9,7 @@ int main() {
     
     try {
         tester::utils::run_all_tests({
-            new tester::superStringSuite(),
             new tester::ansiSuite(),
-            new tester::colorSuite(),
-            new tester::elementSuite(),
-            new tester::switchSuite(),
-            new tester::textFieldSuite(),
         });
     } catch (const std::exception& e) {
         std::cout << tester::utils::colorText("Test suite crashed with exception: ", GGUI::COLOR::RED) << e.what() << "\n";

@@ -162,8 +162,68 @@ namespace GGUI::terminal::xterm {
         }    
     }
 
+    const std::unordered_map<table::modeTypes, bool> defaultModes = {
+        {table::modeTypes::sendMouseXY, false},
+        {table::modeTypes::showToolbar, true}, // When toolbar support is compiled in.
+        {table::modeTypes::startBlinkingCursor, false},
+        {table::modeTypes::startBlinkingCursorReadOnly, false},
+        {table::modeTypes::enableXOR, true},
+        {table::modeTypes::showScrollbar, false},
+        {table::modeTypes::enableFontShift, true},
+        {table::modeTypes::allow_80_and_132_modes, false},
+        {table::modeTypes::moreFix, false},
+        {table::modeTypes::turnMarginBell, false},
+        {table::modeTypes::XTREVWRAP, false},
+        {table::modeTypes::XTLOGGING, false},
+        {table::modeTypes::useAlternateScreenBuffer, false},
+        {table::modeTypes::sendMouseXYOnPressAndRelease, false},
+        {table::modeTypes::useHighliteMouseTracking, false},
+        {table::modeTypes::useCellMotionMouseTracking, false},
+        {table::modeTypes::useAllMotionMouseTracking, false},
+        {table::modeTypes::sendFocusEvents, false},
+        {table::modeTypes::enableUTF8MouseMode, false},
+        {table::modeTypes::enableSGRMouseMode, false},
+        {table::modeTypes::enableAlternateScrollMode, false},
+        {table::modeTypes::scrollToBottomOnTTYOutput, true},
+        {table::modeTypes::scrollToBottomOnKeyPress, false},
+        {table::modeTypes::enableFastScroll, true},
+        {table::modeTypes::enableUrxvtMouseMode, false},
+        {table::modeTypes::enableSGRMousePixelMode, false},
+        {table::modeTypes::utf8ReadOnly, true}, // Assume a UTF-8 locale.
+        {table::modeTypes::cjkWidthReadOnly, false},
+        {table::modeTypes::emojiWidthReadOnly, false},
+        {table::modeTypes::privateWidthReadOnly, true},
+        {table::modeTypes::interpretMetaKey, false}, // eightBitMeta defaults to off in a UTF-8 locale.
+        {table::modeTypes::enableSpecialAltAndNumLockModifiers, true},
+        {table::modeTypes::metaSendsEscape, false},
+        {table::modeTypes::deleteKeySendsDEL, false},
+        {table::modeTypes::altSendsEscape, false},
+        {table::modeTypes::keepSelection, true},
+        {table::modeTypes::selectToClipboard, false},
+        {table::modeTypes::bellIsUrgent, false},
+        {table::modeTypes::popOnBell, false},
+        {table::modeTypes::keepClipboard, false},
+        {table::modeTypes::XTREVWRAP2, false},
+        {table::modeTypes::enableAlternateScreenBufferSwitching, true},
+        {table::modeTypes::useAlternateScreenBuffer1047, false},
+        {table::modeTypes::saveCursor, true}, // xterm saves the initial cursor in both screen buffers.
+        {table::modeTypes::saveCursorAndUseAlternateScreenBuffer, false},
+        {table::modeTypes::setTerminfoFunctionKeyMode, false},
+        {table::modeTypes::setSunFunctionKeyMode, false},
+        {table::modeTypes::setHPFunctionKeyMode, false},
+        {table::modeTypes::setSCOFunctionKeyMode, false},
+        {table::modeTypes::setLegacyKeyboardEmulation, false},
+        {table::modeTypes::setVT220KeyboardEmulation, false},
+        {table::modeTypes::enableReadlineMouseButton1, false},
+        {table::modeTypes::enableReadlineMouseButton2, false},
+        {table::modeTypes::enableReadlineMouseButton3, false},
+        {table::modeTypes::setBracketedPasteMode, false},
+        {table::modeTypes::enableReadlineCharacterQuoting, false},
+        {table::modeTypes::enableReadlineNewlinePasting, false},
+    };
+
     struct alignas(128) components {
-        std::unordered_map<table::modeTypes, bool> enabledModes;
+        std::unordered_map<table::modeTypes, bool> enabledModes = defaultModes;
         bool enabled = false;
         // The xterm mouse extension, represents highlight area data for copy/paste and locations.
         rectangle selectedArea;

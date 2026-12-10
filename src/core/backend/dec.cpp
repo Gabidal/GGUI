@@ -140,15 +140,14 @@ namespace GGUI::terminal::dec {
             }
         }
 
+        // this is a GGUI specific modes for the UI to work, these are not for general use!
         void activateDECVT220Modes() {
-            static std::string activateModesString = ecma::sequence::toString(
+            currentStates->transmission.send(
                 VT100::sequences::modeSettingFunctions::RESET_MODE.compile({
+                    dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
                     static_cast<VT100::modeTypes>(modeTypes::TEXT_CURSOR_ENABLE)
                 })
             );
-
-            // Transmit the sequence
-            currentStates->transmission.addToQueue(activateModesString);
         }
     }
 
@@ -213,11 +212,11 @@ namespace GGUI::terminal::dec {
 
         auto& pages = currentStates->ecmaComponents.pageManager;
 
-        if (VT100Components.enabled) {
+        if (VT100Components.enabled || VT220Components.enabled || VT420Components.enabled) {
             pages.patch(VT100::csiPatch, ecma::configuration::repertoire::C1);
         }
 
-        if (VT220Components.enabled) {
+        if (VT220Components.enabled || VT420Components.enabled) {
             pages.patch(VT220::csiPatch, ecma::configuration::repertoire::C1);
             VT220::activateDECVT220Modes();
         }

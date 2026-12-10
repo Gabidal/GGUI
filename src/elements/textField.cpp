@@ -107,6 +107,7 @@ namespace GGUI{
         // Get reference to the render buffer
         std::vector<terminal::cell>& Result = cellBuffer;
 
+        requestRecursiveDimensionUpdate();
         evaluateDynamicAttributes();
 
         // If the text field is clean, return the current render buffer

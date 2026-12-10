@@ -139,18 +139,22 @@ namespace GGUI {
 
             // Used internally on initialization to confirm cross-platform acknowledgement of connection success
             bool acknowledgeConnection();
-
-            // Cross-platform output writer
-            void addToQueue(std::string_view input);
-
+            
             // Cross-platform input poller
             void pollInput();
-
+            
             // Simple helper called from base::parseInput
             void informParsedInput();
-
+            
             // Activates when the polled is received and parsed
             bool waitForInput();
+            
+            // Transforms given sequence into a string, calls its operate_* and adds to output Queue
+            void send(const ecma::sequence::base& parsed);
+
+        private:
+            // Cross-platform output writer
+            void addToQueue(std::string_view input);
         };
 
         class base {

@@ -14,9 +14,7 @@
 namespace tester {
     namespace utils {
         std::string colorText(const char* text, GGUI::RGB color) {
-            GGUI::UTF result = GGUI::UTF(text, {color, {}});
-
-            return GGUI::toString(result, true);
+            
         }
 
         // Test statistics
