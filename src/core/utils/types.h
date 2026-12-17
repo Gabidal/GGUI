@@ -422,6 +422,12 @@ namespace GGUI{
     public:
         constexpr linearMask(enumType initValue = enumType::DEFAULT) : data(toBitMask(initValue)) {}
 
+        constexpr linearMask(std::vector<std::pair<enumType, bool>> defaults) : data(0) {
+            for (const auto& [type, value] : defaults) {
+                set(type, value);
+            }
+        }
+
         constexpr void add(enumType t) {
             containerType tAsBitMask = toBitMask(t);
 
@@ -458,6 +464,19 @@ namespace GGUI{
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != 0) {
                     result.push_back(static_cast<enumType>(i));
+                }
+            }
+
+            return result;
+        }
+
+        constexpr std::vector<std::pair<enumType, bool>> getAllDifferent(const linearMask& other) const {
+            std::vector<std::pair<enumType, bool>> result;
+
+            for (containerType i = 0; i < static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min); ++i) {
+                containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
+                if ((data & bitMask) != (other.data & bitMask)) {
+                    result.emplace_back(static_cast<enumType>(i), (data & bitMask) != 0);
                 }
             }
 

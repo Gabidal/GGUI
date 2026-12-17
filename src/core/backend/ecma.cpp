@@ -12,6 +12,16 @@ namespace GGUI::terminal::ecma {
     configuration::page C1(configuration::layout::functional::getRelativeFunctionalPageLayout(configuration::layout::functional::type::C1));
     configuration::page G0(configuration::layout::graphical::getRelativeGraphicalPageLayout(configuration::layout::graphical::type::B));
 
+    void components::syncActiveModes() const {
+        auto differencesToSync = activeModes.getDeviations();
+
+        for (const auto& [mode, isSet] : differencesToSync) {
+            if (isSet) {
+                
+            }
+        }
+    }
+
     std::pair<IVector2, IVector2> components::getPresentationDirectionAsVector() {
         IVector2 linePath, characterPath;
 

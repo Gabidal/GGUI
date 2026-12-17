@@ -1466,12 +1466,29 @@ namespace GGUI {
                 
                 template<typename enumType = types, typename = std::enable_if_t<std::is_enum_v<enumType> == true>>
                 struct alignas(32) base : public GGUI::linearMask<enumType, uint32_t> {
+                protected:
+                    // Updater writes here only
+                    GGUI::linearMask<enumType, uint32_t> deviations;
+                public:
                     using GGUI::linearMask<enumType, uint32_t>::linearMask;
 
-                    constexpr base(const GGUI::linearMask<enumType, uint32_t>& other) : GGUI::linearMask<enumType, uint32_t>(other) {}
+                    // Write defaults
+                    constexpr base(GGUI::linearMask<enumType, uint32_t> other) : GGUI::linearMask<enumType, uint32_t>(other), deviations(other) {}
 
                     constexpr base(enumType bit, values isSet) {
                         this->set(bit, static_cast<bool>(isSet));
+                    }
+
+                    // Update deviations
+                    constexpr void update(const std::vector<std::pair<enumType, bool>>& changes) {
+                        for (const auto& [bit, value] : changes) {
+                            deviations.set(bit, value);
+                        }
+                    }
+
+                    // Use these to determine what modes need to be reverted back
+                    constexpr std::vector<std::pair<enumType, bool>> getDeviations() const {
+                        return this->getAllDifferent(deviations);
                     }
                 };
 
@@ -2113,6 +2130,8 @@ namespace GGUI {
                 }
 
                 mode::base<> activeModes;
+
+                void syncActiveModes() const;
 
                 /**
                  * @brief A reference position on a line in the data component ahead of which the active data position can normally not be moved. 
