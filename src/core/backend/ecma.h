@@ -1479,14 +1479,14 @@ namespace GGUI {
                     }
 
                     // Update deviations
-                    constexpr void update(const std::vector<std::pair<enumType, bool>>& changes) {
+                    constexpr void update(const inplaceVector<std::pair<enumType, bool>, (size_t)enumType::__max>& changes) {
                         for (const auto& [bit, value] : changes) {
                             deviations.set(bit, value);
                         }
                     }
 
                     // Use these to determine what modes need to be reverted back
-                    constexpr std::vector<std::pair<enumType, bool>> getDeviations() const {
+                    constexpr inplaceVector<std::pair<enumType, bool>, (size_t)enumType::__max> getDeviations() const {
                         return this->getAllDifferent(deviations);
                     }
                 };
@@ -2009,7 +2009,7 @@ namespace GGUI {
                     const auto& allActiveTextAttributes = textAttributes.getAll();
                     result.reserve(allActiveTextAttributes.size() + colorTypeAndRGBValue + colorTypeAndRGBValue); // foreground + background
 
-                    for (auto& attr : allActiveTextAttributes) {
+                    for (const auto& attr : allActiveTextAttributes) {
                         result.emplace_back(attr);
 
                         if (attr == graphicalTextAttributes::FOREGROUND_COLOR || attr == graphicalTextAttributes::BACKGROUND_COLOR) {
@@ -2048,7 +2048,7 @@ namespace GGUI {
                     textAttributes = textAttributes | SGR_S.textAttributes;
                 }
 
-                constexpr std::vector<graphicalTextAttributes> getAllTextAttributes() const {
+                constexpr inplaceVector<graphicalTextAttributes, (size_t)graphicalTextAttributes::__max> getAllTextAttributes() const {
                     return textAttributes.getAll();
                 }
 

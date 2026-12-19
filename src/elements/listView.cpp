@@ -433,7 +433,7 @@ namespace GGUI {
 
         // two nested loops rotating the x and y usages.
         // store the line x,y into a array for the nested loops to access.
-        std::vector<int> Vertical_Line_X_Coordinates = {
+        std::array<int, 4> Vertical_Line_X_Coordinates = {
             
             B->getPosition().x(),
             A->getPosition().x(),
@@ -448,7 +448,7 @@ namespace GGUI {
 
         };
 
-        std::vector<int> Horizontal_Line_Y_Coordinates = {
+        std::array<int, 4> Horizontal_Line_Y_Coordinates = {
             
             A->getPosition().y(),
             B->getPosition().y() + B->getHeight() - 1,
@@ -462,17 +462,14 @@ namespace GGUI {
 
         };
 
-        std::vector<IVector3> Crossing_Indicies;
+        std::array<IVector3, 4> Crossing_Indicies;
 
         // Go through singular box
         for (size_t Box_Index = 0; Box_Index < Horizontal_Line_Y_Coordinates.size(); Box_Index++){
             // Now just pair the indicies from the two lists.
-            Crossing_Indicies.push_back(
-                // First pair
-                IVector3(
-                    Vertical_Line_X_Coordinates[Box_Index],
-                    Horizontal_Line_Y_Coordinates[Box_Index]
-                )
+            Crossing_Indicies[Box_Index] = IVector3(    // first pair
+                Vertical_Line_X_Coordinates[Box_Index],
+                Horizontal_Line_Y_Coordinates[Box_Index]
             );
         }
 

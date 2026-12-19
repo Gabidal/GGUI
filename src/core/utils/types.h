@@ -282,10 +282,28 @@ namespace GGUI{
         }
     };
 
+    template<typename T, size_t capacity = (size_t)T::__max>
+    class inplaceVector {
+        std::array<T, capacity> data;
+        size_t count = 0;
+    public:
+
+        constexpr void push_back(const T& value) {
+            assert(count < capacity);
+            data[count++] = value;
+        }
+
+        constexpr auto begin() const { return data.begin(); }
+        constexpr auto end() const { return data.begin() + count; }
+        constexpr size_t size() const { return count; }
+        constexpr void clear() { count = 0; }
+    };
+
     template<typename enumType, typename containerType = std::underlying_type_t<enumType>>
     class bitMask {
         static_assert(std::is_enum_v<enumType>, "enumType must be an enum type for bitMask");
     protected:
+        static constexpr size_t capacity = sizeof(containerType) * 8;
         containerType data;
     public:
 
@@ -325,10 +343,10 @@ namespace GGUI{
         }
 
         // returns each activated enum
-        constexpr std::vector<enumType> getAll() const {
-            std::vector<enumType> result;
+        constexpr inplaceVector<enumType, capacity> getAll() const {
+            inplaceVector<enumType,capacity> result;
 
-            for (containerType i = 0; i < sizeof(containerType) * 8; ++i) {
+            for (containerType i = 0; i < capacity; ++i) {
                 containerType _bitMask = static_cast<containerType>(1) << i;
                 if ((data & _bitMask) != 0) {
                     result.push_back(static_cast<enumType>(_bitMask));
@@ -407,8 +425,9 @@ namespace GGUI{
             "__min, __max and DEFAULT values must be defined!"
         );
         static_assert(std::is_unsigned_v<containerType>, "Underlying enum's container type must be unsigned!");
+        static constexpr size_t capacity = static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min);
         static_assert(
-            static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min) <= std::numeric_limits<containerType>::digits,
+            capacity <= std::numeric_limits<containerType>::digits,
             "__max overflows containerType max bit!"
         );
     protected:
@@ -457,10 +476,10 @@ namespace GGUI{
             return (data & other.data) == other.data;
         }
 
-        constexpr std::vector<enumType> getAll() const {
-            std::vector<enumType> result;
+        constexpr inplaceVector<enumType, capacity> getAll() const {
+            inplaceVector<enumType, capacity> result;
 
-            for (containerType i = 0; i < static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min); ++i) {
+            for (containerType i = 0; i < capacity; ++i) {
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != 0) {
                     result.push_back(static_cast<enumType>(i));
@@ -470,13 +489,13 @@ namespace GGUI{
             return result;
         }
 
-        constexpr std::vector<std::pair<enumType, bool>> getAllDifferent(const linearMask& other) const {
-            std::vector<std::pair<enumType, bool>> result;
+        constexpr inplaceVector<std::pair<enumType, bool>, capacity> getAllDifferent(const linearMask& other) const {
+            inplaceVector<std::pair<enumType, bool>, capacity> result;
 
-            for (containerType i = 0; i < static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min); ++i) {
+            for (containerType i = 0; i < capacity; ++i) {
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != (other.data & bitMask)) {
-                    result.emplace_back(static_cast<enumType>(i), (data & bitMask) != 0);
+                    result.push_back({static_cast<enumType>(i), (data & bitMask) != 0});
                 }
             }
 
