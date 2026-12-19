@@ -165,7 +165,7 @@ namespace GGUI {
 
             converter::input::base* keyRegistry = nullptr;    // This is where we will be outputting polled data into.
 
-            RGB colorIndexMap[UINT8_MAX] = {};  // Used for custom color indicies for SGR.
+            std::array<RGB, UINT8_MAX> colorIndexMap = {};  // Used for custom color indicies for SGR.
 
             outputCapture screen = outputCapture(
                 ecmaComponents.activePresentationPosition, 

@@ -987,9 +987,6 @@ namespace GGUI {
              */
             using customSequenceHandler = void(*)(sequence::base*);                                   // Odd positioning, but will do for now.
 
-            // Default do-nothing implementations, can be used when the sequence is only for parsing or handling.
-            constexpr customSequenceHandler unSupported = [](sequence::base*){ return; };
-
             // This is from ECMA-35
             namespace configuration {
 
@@ -1096,14 +1093,14 @@ namespace GGUI {
                     // customSequenceParser parser;
                     customSequenceHandler handler;      // Maybe put the sequences inside a class for class static instance label + fuction offset for smaller memory footprint?
 
-                    constexpr cell(customSequenceHandler h = unSupported) : handler(h) {}
+                    constexpr cell(customSequenceHandler h = nullptr) : handler(h) {}
 
                     constexpr bool operator==(const cell& other) const {
                         return handler == other.handler;
                     }
 
                     constexpr bool empty() const {
-                        return handler == unSupported;
+                        return handler == nullptr;
                     }
                 };
 
@@ -1418,6 +1415,8 @@ namespace GGUI {
 
                         // Now that we have parsed the full sequence we know the header and the postfix e.g final function + intermediates
                         configuration::cell currentCell = currentPage.get(parsedSequence, parsedSequence->getPostfix());
+
+                        if (currentCell.empty()) return {0, nullptr};    // No handler for the given sequence, return null.
 
                         // Call the functionality given by the parser
                         currentCell.handler(parsedSequence);
