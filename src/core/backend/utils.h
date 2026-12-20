@@ -221,6 +221,8 @@ namespace GGUI::terminal {
             __max = IDEOGRAM_STRESS_MARKING,
             IDEOGRAM_ATTRIBUTES_OFF,                        // cancels the effect of the rendition aspects established by parameter values 60 to 64
         };
+
+        
     }
 
     enum class textAttributeTypes : uint8_t {

@@ -38,13 +38,13 @@ namespace GGUI::terminal::xterm {
         namespace mouseFunctions {
             bool decodeMouseButtons(const ecma::sequence::parameter::numeric& encoded, ecma::sequence::prefix<ecma::table::finalWithoutIntermediate> tail) {
                 if (
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useAllMotionMouseTracking) &&
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::sendMouseXYOnPressAndRelease)
+                    !currentStates->xtermComponents.activeModes.get(mode::types::useAllMotionMouseTracking) &&
+                    !currentStates->xtermComponents.activeModes.get(mode::types::sendMouseXYOnPressAndRelease)
                 ) return false;
 
                 uint16_t encodedValue;
 
-                if (currentStates->xtermComponents.enabledModes.at(table::modeTypes::enableSGRMouseMode)) {
+                if (currentStates->xtermComponents.activeModes.get(mode::types::enableSGRMouseMode)) {
                     // secondary since < and b are combined because of missing separator
                     encodedValue = encoded.getPrimaryValueAndSecondaries().back().first;
                 } else {
@@ -73,7 +73,7 @@ namespace GGUI::terminal::xterm {
                 TODO("Add URXVT tracking mode support")
 
                 // SGR mode
-                if (currentStates->xtermComponents.enabledModes.at(table::modeTypes::enableSGRMouseMode)) {
+                if (currentStates->xtermComponents.activeModes.get(mode::types::enableSGRMouseMode)) {
                     /** CSI < b ; Px ; Py m/M
                     * coordinates and a final character which is M for button press and m for button release.
                     * The encoded button value in this case does not add 32 since that was useful only in the X10
@@ -127,7 +127,7 @@ namespace GGUI::terminal::xterm {
                     }
 
                     // only on normal tracking mode, otherwise individual button disabling.
-                    if (release && !currentStates->xtermComponents.enabledModes.at(table::modeTypes::enableSGRMouseMode)) {
+                    if (release && !currentStates->xtermComponents.activeModes.get(mode::types::enableSGRMouseMode)) {
                         currentStates->keyRegistry->currentKeyboardState[GGUI::table::getRelative(converter::input::key::types::LEFT_CLICK)].setState(false);
                         currentStates->keyRegistry->currentKeyboardState[GGUI::table::getRelative(converter::input::key::types::MIDDLE_CLICK)].setState(false);
                         currentStates->keyRegistry->currentKeyboardState[GGUI::table::getRelative(converter::input::key::types::RIGHT_CLICK)].setState(false);
@@ -139,8 +139,8 @@ namespace GGUI::terminal::xterm {
 
             void decodeMouseCoordinates(const std::span<ecma::sequence::parameter::numeric> params, bool confirmedMotion) {
                 if (
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::useAllMotionMouseTracking) && 
-                    !currentStates->xtermComponents.enabledModes.at(table::modeTypes::sendMouseXYOnPressAndRelease) && 
+                    !currentStates->xtermComponents.activeModes.get(mode::types::useAllMotionMouseTracking) && 
+                    !currentStates->xtermComponents.activeModes.get(mode::types::sendMouseXYOnPressAndRelease) && 
                     !confirmedMotion
                 ) return;
 
@@ -209,14 +209,14 @@ namespace GGUI::terminal::xterm {
         currentStates->transmission.send(
             sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
                 dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
-                table::modeTypes::useAllMotionMouseTracking
+                mode::types::useAllMotionMouseTracking
             })
         );
 
         currentStates->transmission.send(
             sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
                 dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
-                table::modeTypes::enableSGRMouseMode
+                mode::types::enableSGRMouseMode
             })
         );
     }
@@ -257,6 +257,34 @@ namespace GGUI::terminal::xterm {
     void components::requestCustomIdentification() {
         currentStates->transmission.send(
             sequences::miscellaneousControlFunctions::REQUEST_XTVERSION.compile()
+        );
+    }
+    
+    void components::requestModes(const mode::base::dynamicLinearMask& requestedModes) {
+        auto filteredModes = activeModes.filterModeRequests(requestedModes);
+
+        if (filteredModes.empty()) return;
+
+        std::vector<ecma::sequence::parameter::numeric> setModes;
+        std::vector<ecma::sequence::parameter::numeric> resetModes;
+
+        setModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+        resetModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+
+        for (const auto& [param, isSet] : filteredModes) {
+            if (isSet) {
+                setModes.push_back(param);
+            } else {
+                resetModes.push_back(param);
+            }
+        }
+
+        currentStates->transmission.send(
+            sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile(setModes)
+        );
+        
+        currentStates->transmission.send(
+            sequences::modeSettingFunctions::RESET_PRIVATE_MODE.compile(resetModes)
         );
     }
 }

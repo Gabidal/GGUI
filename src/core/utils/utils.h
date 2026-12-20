@@ -112,8 +112,9 @@ namespace GGUI{
 
     // Contains useful all around utils for handling enums
     namespace table {
-        template<typename enumType, typename = std::enable_if_t<std::is_enum_v<enumType> && (sizeof(enumType) == sizeof(uint8_t))>> 
-        constexpr uint8_t alias(enumType value) { return static_cast<uint8_t>(value); }
+        template<typename enumType, typename enumContainerType = std::underlying_type_t<enumType>> 
+        requires(std::is_enum_v<enumType>)
+        constexpr enumContainerType alias(enumType value) { return static_cast<enumContainerType>(value); }
 
         // If an enum is small enough, then it should be possible to be to stringed.
         template<typename enumType, typename = std::enable_if_t<(sizeof(enumType) == sizeof(uint8_t))>>

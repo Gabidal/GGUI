@@ -260,6 +260,8 @@ namespace GGUI{
     }
 
     gguiHandle::~gguiHandle() {
+        logger::log("Shutting down GGUI...");
+
         core::deinit();
     }
 

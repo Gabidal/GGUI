@@ -1463,31 +1463,55 @@ namespace GGUI {
                     SET         = true      // (SM)
                 };
                 
-                template<typename enumType = types, typename = std::enable_if_t<std::is_enum_v<enumType> == true>>
-                struct alignas(32) base : public GGUI::linearMask<enumType, uint32_t> {
+                template<typename enumType = types, typename containerType = uint32_t>
+                requires(std::is_enum_v<enumType>)
+                struct base : public linearMask<enumType, containerType> {
                 protected:
                     // Updater writes here only
-                    GGUI::linearMask<enumType, uint32_t> deviations;
+                    linearMask<enumType, containerType> deviations;
+                    static constexpr size_t capacity = linearMask<enumType, containerType>::capacity;
                 public:
-                    using GGUI::linearMask<enumType, uint32_t>::linearMask;
+                    using linearMask<enumType, containerType>::linearMask;
+                    using dynamicLinearMask = inplaceVector<std::pair<enumType, bool>, capacity>;
 
                     // Write defaults
-                    constexpr base(GGUI::linearMask<enumType, uint32_t> other) : GGUI::linearMask<enumType, uint32_t>(other), deviations(other) {}
+                    constexpr base(linearMask<enumType, containerType> other) : linearMask<enumType, containerType>(other), deviations(other) {}
 
                     constexpr base(enumType bit, values isSet) {
                         this->set(bit, static_cast<bool>(isSet));
                     }
 
                     // Update deviations
-                    constexpr void update(const inplaceVector<std::pair<enumType, bool>, (size_t)enumType::__max>& changes) {
+                    constexpr void update(const dynamicLinearMask& changes) {
                         for (const auto& [bit, value] : changes) {
                             deviations.set(bit, value);
                         }
                     }
 
                     // Use these to determine what modes need to be reverted back
-                    constexpr inplaceVector<std::pair<enumType, bool>, (size_t)enumType::__max> getDeviations() const {
+                    constexpr dynamicLinearMask getDeviations() const {
                         return this->getAllDifferent(deviations);
+                    }
+
+                    constexpr dynamicLinearMask getRawDeviations(linearMask<enumType, containerType> requested) const {
+                        return deviations.getAllDifferent(requested);
+                    }
+
+                    // Also updates internal synced deviation, so only use this once per requested modes.
+                    using filteredModeParameters = inplaceVector<std::pair<ecma::sequence::parameter::numeric, bool>, capacity>;
+                    [[nodiscard("Unique instanced return")]] filteredModeParameters filterModeRequests(dynamicLinearMask requested) {
+                        auto differencesToSync = deviations.getAllDifferent(requested);
+
+                        filteredModeParameters result;
+
+                        for (const auto& [mode, isSet] : differencesToSync) {
+                            result.push_back({(uint16_t)mode, isSet});
+                        }
+
+                        // Update deviations based on the requested modes
+                        update(requested);
+
+                        return result;
                     }
                 };
 
@@ -2130,7 +2154,8 @@ namespace GGUI {
 
                 mode::base<> activeModes;
 
-                void syncActiveModes() const;
+                // Use this to interface mode activation
+                void requestModes(mode::base<>::dynamicLinearMask requestedModes);
 
                 /**
                  * @brief A reference position on a line in the data component ahead of which the active data position can normally not be moved. 

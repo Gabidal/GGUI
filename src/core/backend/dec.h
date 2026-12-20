@@ -142,12 +142,14 @@ namespace GGUI::terminal {
             };
 
             struct alignas(64) components {
-                ecma::mode::base<modeTypes> modes;
+                ecma::mode::base<modeTypes> activeModes;
                 GGUI::bitMask<deviceAttributeResponseTypes> activeDeviceAttributes;
 
                 bool enabled = false;
 
                 constexpr components() = default;
+
+                void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
             };
 
             namespace sequences {
@@ -334,11 +336,13 @@ namespace GGUI::terminal {
             };
 
             struct alignas(32) components {
-                ecma::mode::base<modeTypes> modes;
+                ecma::mode::base<modeTypes> activeModes;
                 std::vector<deviceAttributeResponseTable> activeDeviceAttributes;
                 bool enabled = false;
                 
                 constexpr components() = default;
+                
+                void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
             };
 
             namespace sequences {
@@ -416,11 +420,13 @@ namespace GGUI::terminal {
             };
 
             struct alignas(32) components {
-                ecma::mode::base<modeTypes> modes;
+                ecma::mode::base<modeTypes> activeModes;
                 std::vector<deviceAttributeResponseTable> activeDeviceAttributes;
                 bool enabled = false;
                 
                 constexpr components() = default;
+                
+                void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
             };
             
             namespace sequences {

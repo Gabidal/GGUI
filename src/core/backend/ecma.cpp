@@ -12,14 +12,27 @@ namespace GGUI::terminal::ecma {
     configuration::page C1(configuration::layout::functional::getRelativeFunctionalPageLayout(configuration::layout::functional::type::C1));
     configuration::page G0(configuration::layout::graphical::getRelativeGraphicalPageLayout(configuration::layout::graphical::type::B));
 
-    void components::syncActiveModes() const {
-        auto differencesToSync = activeModes.getDeviations();
+    void components::requestModes(mode::base<>::dynamicLinearMask requestedModes) {
+        auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
-        for (const auto& [mode, isSet] : differencesToSync) {
+        std::vector<ecma::sequence::parameter::numeric> setModes;
+        std::vector<ecma::sequence::parameter::numeric> resetModes;
+
+        for (const auto& [param, isSet] : filteredModes) {
             if (isSet) {
-                
+                setModes.push_back(param);
+            } else {
+                resetModes.push_back(param);
             }
         }
+
+        currentStates->transmission.send(
+            sequences::modeSettingFunctions::SET_MODE.compile(setModes)
+        );
+        
+        currentStates->transmission.send(
+            sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
+        );
     }
 
     std::pair<IVector2, IVector2> components::getPresentationDirectionAsVector() {

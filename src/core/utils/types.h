@@ -282,7 +282,7 @@ namespace GGUI{
         }
     };
 
-    template<typename T, size_t capacity = (size_t)T::__max>
+    template<typename T, size_t capacity = (size_t)T::__max - (size_t)T::__min>
     class inplaceVector {
         std::array<T, capacity> data;
         size_t count = 0;
@@ -293,10 +293,23 @@ namespace GGUI{
             data[count++] = value;
         }
 
+        template<size_t otherCapacity> requires(otherCapacity <= capacity)
+        constexpr void insert(size_t offset, const inplaceVector<T, otherCapacity>& other) {
+            static_assert(offset + otherCapacity <= capacity);
+
+            memcpy(begin() + offset, other.begin(), other.count * sizeof(T));
+        }
+
+        template<size_t otherCapacity> requires(otherCapacity <= capacity)
+        constexpr void append(const inplaceVector<T, otherCapacity>& other) {
+            insert(count, other);
+        }
+
         constexpr auto begin() const { return data.begin(); }
         constexpr auto end() const { return data.begin() + count; }
         constexpr size_t size() const { return count; }
         constexpr void clear() { count = 0; }
+        constexpr bool empty() const { return size() == 0; }
     };
 
     template<typename enumType, typename containerType = std::underlying_type_t<enumType>>
@@ -425,12 +438,12 @@ namespace GGUI{
             "__min, __max and DEFAULT values must be defined!"
         );
         static_assert(std::is_unsigned_v<containerType>, "Underlying enum's container type must be unsigned!");
+    protected:
         static constexpr size_t capacity = static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min);
         static_assert(
             capacity <= std::numeric_limits<containerType>::digits,
             "__max overflows containerType max bit!"
         );
-    protected:
         containerType data;
 
         constexpr containerType toBitMask(enumType t) const {
@@ -441,7 +454,7 @@ namespace GGUI{
     public:
         constexpr linearMask(enumType initValue = enumType::DEFAULT) : data(toBitMask(initValue)) {}
 
-        constexpr linearMask(std::vector<std::pair<enumType, bool>> defaults) : data(0) {
+        constexpr linearMask(inplaceVector<std::pair<enumType, bool>, capacity> defaults) : data(0) {
             for (const auto& [type, value] : defaults) {
                 set(type, value);
             }

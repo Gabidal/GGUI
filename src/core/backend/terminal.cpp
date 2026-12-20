@@ -324,6 +324,46 @@ namespace GGUI::terminal {
         }
     }
 
+    void base::requestModes(std::initializer_list<std::pair<std::variant<
+        ecma::mode::types, 
+        dec::VT100::modeTypes,
+        dec::VT220::modeTypes,
+        dec::VT420::modeTypes,
+        xterm::mode::types>, bool>> allModes) 
+    {
+        ecma::mode::base<>::dynamicLinearMask ecmaModes;
+        ecma::mode::base<dec::VT100::modeTypes>::dynamicLinearMask VT100Modes;
+        ecma::mode::base<dec::VT220::modeTypes>::dynamicLinearMask VT220Modes;
+        ecma::mode::base<dec::VT420::modeTypes>::dynamicLinearMask VT420Modes;
+        xterm::mode::base::dynamicLinearMask xtermModes;
+
+        for (auto someMode : allModes) {
+            if (std::holds_alternative<ecma::mode::types>(someMode.first)) {
+                ecmaModes.push_back({std::get<ecma::mode::types>(someMode.first), someMode.second});
+            } else if (std::holds_alternative<dec::VT100::modeTypes>(someMode.first)) {
+                VT100Modes.push_back({std::get<dec::VT100::modeTypes>(someMode.first), someMode.second});
+            } else if (std::holds_alternative<dec::VT220::modeTypes>(someMode.first)) {
+                VT220Modes.push_back({std::get<dec::VT220::modeTypes>(someMode.first), someMode.second});
+            } else if (std::holds_alternative<dec::VT420::modeTypes>(someMode.first)) {
+                VT420Modes.push_back({std::get<dec::VT420::modeTypes>(someMode.first), someMode.second});
+            } else if (std::holds_alternative<dec::VT420::modeTypes>(someMode.first)) {
+                xtermModes.push_back({std::get<xterm::mode::types>(someMode.first), someMode.second});
+            }
+        }
+
+        assert(!ecmaModes.empty() && !ecmaComponents.enabled);
+        assert(!VT100Modes.empty() && !decComponents.VT100Components.enabled);
+        assert(!VT220Modes.empty() && !decComponents.VT220Components.enabled);
+        assert(!VT420Modes.empty() && !decComponents.VT420Components.enabled);
+        assert(!xtermModes.empty() && !xtermComponents.enabled);
+
+        ecmaComponents.requestModes(ecmaModes);
+        decComponents.VT100Components.requestModes(VT100Modes);
+        decComponents.VT220Components.requestModes(VT220Modes);
+        decComponents.VT420Components.requestModes(VT420Modes);
+        xtermComponents.requestModes(xtermModes);
+    }
+
     void init(converter::input::base* inputPoller) {
         currentStates = new base(inputPoller);
 

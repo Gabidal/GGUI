@@ -30,5 +30,6 @@ int main() {
     });
 
     // Your program...
-    GGUI::waitForTermination();
+    // GGUI::waitForTermination();
+    sleep(5);
 }

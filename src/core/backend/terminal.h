@@ -183,6 +183,14 @@ namespace GGUI {
 
             // Checks for terminal extensions and enables them if available.
             void enableExtensions();
+
+            void requestModes(std::initializer_list<std::pair<std::variant<
+                ecma::mode::types, 
+                dec::VT100::modeTypes,
+                dec::VT220::modeTypes,
+                dec::VT420::modeTypes,
+                xterm::mode::types>, bool>>
+            );
         };
 
         struct alignas(128) renderable {

@@ -8,6 +8,34 @@ namespace GGUI::terminal::dec {
         ecma::configuration::page G1(ecma::configuration::layout::graphical::getRelativeGraphicalPageLayout(ecma::configuration::layout::graphical::type::B));
         ecma::configuration::page G3(ecma::configuration::layout::graphical::getRelativeGraphicalPageLayout(ecma::configuration::layout::graphical::type::B));
     
+        void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            auto filteredModes = activeModes.filterModeRequests(requestedModes);
+
+            if (filteredModes.empty()) return;
+
+            std::vector<ecma::sequence::parameter::numeric> setModes;
+            std::vector<ecma::sequence::parameter::numeric> resetModes;
+
+            setModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+            resetModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+
+            for (const auto& [param, isSet] : filteredModes) {
+                if (isSet) {
+                    setModes.push_back(param);
+                } else {
+                    resetModes.push_back(param);
+                }
+            }
+
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::SET_MODE.compile(setModes)
+            );
+            
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
+            );
+        }
+
         namespace sequences {
             
             namespace cursorControlFunctions {
@@ -70,7 +98,7 @@ namespace GGUI::terminal::dec {
                             auto typed = params[i].getValueAsInteger();
 
                             if (GGUI::table::contains<modeTypes>(typed)) {
-                                currentStates->decComponents.VT100Components.modes.set(typed, static_cast<bool>(ecma::mode::values::RESET));
+                                currentStates->decComponents.VT100Components.activeModes.set(typed, static_cast<bool>(ecma::mode::values::RESET));
                             }
 
                         }
@@ -92,7 +120,7 @@ namespace GGUI::terminal::dec {
                             auto typed = params[i].getValueAsInteger();
 
                             if (GGUI::table::contains<modeTypes>(typed)) {
-                                currentStates->decComponents.VT100Components.modes.set(typed, static_cast<bool>(ecma::mode::values::SET));
+                                currentStates->decComponents.VT100Components.activeModes.set(typed, static_cast<bool>(ecma::mode::values::SET));
                             }
 
                         }
@@ -106,6 +134,34 @@ namespace GGUI::terminal::dec {
 
     namespace VT220 {
         ecma::configuration::cellPatch csiPatch(ecma::table::C1::CSI);
+
+        void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            auto filteredModes = activeModes.filterModeRequests(requestedModes);
+
+            if (filteredModes.empty()) return;
+
+            std::vector<ecma::sequence::parameter::numeric> setModes;
+            std::vector<ecma::sequence::parameter::numeric> resetModes;
+
+            setModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+            resetModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+
+            for (const auto& [param, isSet] : filteredModes) {
+                if (isSet) {
+                    setModes.push_back(param);
+                } else {
+                    resetModes.push_back(param);
+                }
+            }
+
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::SET_MODE.compile(setModes)
+            );
+            
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
+            );
+        }
 
         namespace sequences {
             // Override of ecma miscellaneousControlFunctions
@@ -153,6 +209,34 @@ namespace GGUI::terminal::dec {
 
     namespace VT420 {
         ecma::configuration::cellPatch csiPatch(ecma::table::C1::CSI);
+
+        void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            auto filteredModes = activeModes.filterModeRequests(requestedModes);
+
+            if (filteredModes.empty()) return;
+
+            std::vector<ecma::sequence::parameter::numeric> setModes;
+            std::vector<ecma::sequence::parameter::numeric> resetModes;
+
+            setModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+            resetModes.push_back(dec::sequence::specialParameter(ecma::table::parameters::PRIVATE));
+
+            for (const auto& [param, isSet] : filteredModes) {
+                if (isSet) {
+                    setModes.push_back(param);
+                } else {
+                    resetModes.push_back(param);
+                }
+            }
+
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::SET_MODE.compile(setModes)
+            );
+            
+            currentStates->transmission.send(
+                sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
+            );
+        }
 
         namespace sequences {
             // Override of ecma miscellaneousControlFunctions

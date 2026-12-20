@@ -14,7 +14,19 @@ namespace GGUI::terminal::xterm {
     namespace table {
         constexpr auto toInt = ecma::table::toInt;
 
-        enum class modeTypes : uint16_t {   TODO("Slice this into three smaller enums and a jumper")
+        enum class finalWithoutIntermediate : uint8_t {
+            __min = toInt(4, 0),  // For internal automation
+    
+            // Column 4                         // Column 6                         // Column 7
+                                                                                    XTVERSION   = toInt(7, 1),
+            // ...                              ...                                 ...
+            MOUSE_PRESS     = toInt(4, 13),     MOUSE_RELEASE   = toInt(6, 13),
+        };
+    }
+
+    namespace mode {
+
+        enum class types : uint16_t {   TODO("Slice this into three smaller enums and a jumper")
             __min = GGUI::table::alias(dec::VT100::modeTypes::__min),
             DEFAULT = __min,
 
@@ -88,13 +100,124 @@ namespace GGUI::terminal::xterm {
             __max,
         };
     
-        enum class finalWithoutIntermediate : uint8_t {
-            __min = toInt(4, 0),  // For internal automation
-    
-            // Column 4                         // Column 6                         // Column 7
-                                                                                    XTVERSION   = toInt(7, 1),
-            // ...                              ...                                 ...
-            MOUSE_PRESS     = toInt(4, 13),     MOUSE_RELEASE   = toInt(6, 13),
+        class base {
+            enum class typesA : uint16_t {
+                __min = GGUI::table::alias(types::__min),
+                DEFAULT = __min,
+                __max = GGUI::table::alias(types::useAlternateScreenBuffer),
+            };
+            
+            enum class typesB : uint16_t {
+                __min = GGUI::table::alias(types::sendMouseXYOnPressAndRelease),
+                DEFAULT = __min,
+                __max = GGUI::table::alias(types::setVT220KeyboardEmulation),
+            };
+
+            enum class typesC : uint16_t {
+                __min = GGUI::table::alias(types::enableReadlineMouseButton1),
+                DEFAULT = __min,
+                __max = GGUI::table::alias(types::__max),
+            };
+            
+            ecma::mode::base<typesA, uint64_t> maskA;
+            ecma::mode::base<typesB, uint64_t> maskB;
+            ecma::mode::base<typesC> maskC;
+            
+            static constexpr size_t capacity = (size_t)types::__max - (size_t)types::__min;
+        public:
+            using dynamicLinearMask = std::vector<std::pair<types, bool>>;   
+
+            // Write defaults
+            constexpr base(const base& other) : maskA(other.maskA), maskB(other.maskB), maskC(other.maskC) {}
+
+            constexpr base(std::initializer_list<std::pair<types, bool>> defaults) {
+                for (auto d : defaults) {
+                    set(d.first, d.second);
+                }
+            }
+
+            // re-router
+            constexpr void set(types bit, bool isSet) {
+                if ((uint16_t)bit <= (uint16_t)typesA::__max) {
+                    maskA.set((typesA)bit, static_cast<bool>(isSet));
+                } else if ((uint16_t)typesB::__min <= (uint16_t)bit && (uint16_t)typesB::__max >= (uint16_t)bit) {
+                    maskB.set((typesB)bit, static_cast<bool>(isSet));
+                } else if ((uint16_t)typesC::__min <= (uint16_t)bit && (uint16_t)typesC::__max >= (uint16_t)bit) {
+                    maskC.set((typesC)bit, static_cast<bool>(isSet));
+                }
+            }
+
+            constexpr bool get(types t) const {
+                if ((uint16_t)t <= (uint16_t)typesA::__max) {
+                    return maskA.has((typesA)t);
+                } else if ((uint16_t)typesB::__min <= (uint16_t)t && (uint16_t)typesB::__max >= (uint16_t)t) {
+                    return maskB.has((typesB)t);
+                } else if ((uint16_t)typesC::__min <= (uint16_t)t && (uint16_t)typesC::__max >= (uint16_t)t) {
+                    return maskC.has((typesC)t);
+                }
+
+                return false;
+            }
+
+            // Update deviations
+            constexpr void update(const dynamicLinearMask& changes) {
+                for (const auto& [bit, value] : changes) {
+                    set(bit, value);
+                }
+            }
+
+            // Use these to determine what modes need to be reverted back
+            constexpr dynamicLinearMask getDeviations() const {
+                dynamicLinearMask result;
+
+                auto deviationShardA = maskA.getDeviations();
+                auto deviationShardB = maskB.getDeviations();
+                auto deviationShardC = maskC.getDeviations();
+
+                result.reserve(deviationShardA.size() + deviationShardB.size() + deviationShardC.size());
+
+                for (auto [t, set] : deviationShardA) { result.push_back({(types)t, set}); }
+                for (auto [t, set] : deviationShardB) { result.push_back({(types)t, set}); }
+                for (auto [t, set] : deviationShardC) { result.push_back({(types)t, set}); }
+
+                return result;
+            }
+
+            // Also updates internal synced deviation, so only use this once per requested modes.
+            using filteredModeParameters = std::vector<std::pair<ecma::sequence::parameter::numeric, bool>>;
+            [[nodiscard("Unique instanced return")]] filteredModeParameters filterModeRequests(const dynamicLinearMask& requested) {
+                inplaceVector<std::pair<typesA, bool>, (size_t)typesA::__max - (size_t)typesA::__min> requestedAShard;
+                inplaceVector<std::pair<typesB, bool>, (size_t)typesB::__max - (size_t)typesB::__min> requestedBShard;
+                inplaceVector<std::pair<typesC, bool>, (size_t)typesC::__max - (size_t)typesC::__min> requestedCShard;
+
+                for (auto [t, set] : requested) {
+                    if ((uint16_t)t <= (uint16_t)typesA::__max) {
+                        requestedAShard.push_back({(typesA)t, set});
+                    } else if ((uint16_t)typesB::__min <= (uint16_t)t && (uint16_t)typesB::__max >= (uint16_t)t) {
+                        requestedBShard.push_back({(typesB)t, set});
+                    } else if ((uint16_t)typesC::__min <= (uint16_t)t && (uint16_t)typesC::__max >= (uint16_t)t) {
+                        requestedCShard.push_back({(typesC)t, set});
+                    }
+                }
+
+                auto differencesToSyncOnShardA = maskA.getRawDeviations(requestedAShard);
+                auto differencesToSyncOnShardB = maskB.getRawDeviations(requestedBShard);
+                auto differencesToSyncOnShardC = maskC.getRawDeviations(requestedCShard);
+
+                filteredModeParameters result;
+                result.reserve(differencesToSyncOnShardA.size() + differencesToSyncOnShardB.size() + differencesToSyncOnShardC.size());
+
+                for (const auto& [mode, isSet] : differencesToSyncOnShardA) { result.push_back({(uint16_t)mode, isSet}); }
+                for (const auto& [mode, isSet] : differencesToSyncOnShardB) { result.push_back({(uint16_t)mode, isSet}); }
+                for (const auto& [mode, isSet] : differencesToSyncOnShardC) { result.push_back({(uint16_t)mode, isSet}); }
+
+                // Update deviations based on the requested modes
+                maskA.update(differencesToSyncOnShardA);
+                maskB.update(differencesToSyncOnShardB);
+                maskC.update(differencesToSyncOnShardC);
+
+                return result;
+            }
         };
     }
 
@@ -122,17 +245,17 @@ namespace GGUI::terminal::xterm {
             extern void operate_SET_PRIVATE_MODE(ecma::sequence::base*);
 
             const inline auto RESET_PRIVATE_MODE = makeSequencePatch<specialTypes::HAS_INFINITE_PARAMETERS>(
-                ecma::sequence::control<ecma::sequence::parameter::selectable<table::modeTypes>, ecma::table::finalWithoutIntermediate>(ecma::table::finalWithoutIntermediate::RM),
+                ecma::sequence::control<ecma::sequence::parameter::selectable<mode::types>, ecma::table::finalWithoutIntermediate>(ecma::table::finalWithoutIntermediate::RM),
                 operate_RESET_PRIVATE_MODE,
                 &csiPatch,
-                (table::modeTypes)0
+                (mode::types)0
             );
 
             const inline auto SET_PRIVATE_MODE = makeSequencePatch<specialTypes::HAS_INFINITE_PARAMETERS>(
-                ecma::sequence::control<ecma::sequence::parameter::selectable<table::modeTypes>, ecma::table::finalWithoutIntermediate>(ecma::table::finalWithoutIntermediate::SM),
+                ecma::sequence::control<ecma::sequence::parameter::selectable<mode::types>, ecma::table::finalWithoutIntermediate>(ecma::table::finalWithoutIntermediate::SM),
                 operate_SET_PRIVATE_MODE,
                 &csiPatch,
-                (table::modeTypes)0
+                (mode::types)0
             );
         }
 
@@ -162,68 +285,68 @@ namespace GGUI::terminal::xterm {
         }    
     }
 
-    const std::unordered_map<table::modeTypes, bool> defaultModes = {
-        {table::modeTypes::sendMouseXY, false},
-        {table::modeTypes::showToolbar, true}, // When toolbar support is compiled in.
-        {table::modeTypes::startBlinkingCursor, false},
-        {table::modeTypes::startBlinkingCursorReadOnly, false},
-        {table::modeTypes::enableXOR, true},
-        {table::modeTypes::showScrollbar, false},
-        {table::modeTypes::enableFontShift, true},
-        {table::modeTypes::allow_80_and_132_modes, false},
-        {table::modeTypes::moreFix, false},
-        {table::modeTypes::turnMarginBell, false},
-        {table::modeTypes::XTREVWRAP, false},
-        {table::modeTypes::XTLOGGING, false},
-        {table::modeTypes::useAlternateScreenBuffer, false},
-        {table::modeTypes::sendMouseXYOnPressAndRelease, false},
-        {table::modeTypes::useHighliteMouseTracking, false},
-        {table::modeTypes::useCellMotionMouseTracking, false},
-        {table::modeTypes::useAllMotionMouseTracking, false},
-        {table::modeTypes::sendFocusEvents, false},
-        {table::modeTypes::enableUTF8MouseMode, false},
-        {table::modeTypes::enableSGRMouseMode, false},
-        {table::modeTypes::enableAlternateScrollMode, false},
-        {table::modeTypes::scrollToBottomOnTTYOutput, true},
-        {table::modeTypes::scrollToBottomOnKeyPress, false},
-        {table::modeTypes::enableFastScroll, true},
-        {table::modeTypes::enableUrxvtMouseMode, false},
-        {table::modeTypes::enableSGRMousePixelMode, false},
-        {table::modeTypes::utf8ReadOnly, true}, // Assume a UTF-8 locale.
-        {table::modeTypes::cjkWidthReadOnly, false},
-        {table::modeTypes::emojiWidthReadOnly, false},
-        {table::modeTypes::privateWidthReadOnly, true},
-        {table::modeTypes::interpretMetaKey, false}, // eightBitMeta defaults to off in a UTF-8 locale.
-        {table::modeTypes::enableSpecialAltAndNumLockModifiers, true},
-        {table::modeTypes::metaSendsEscape, false},
-        {table::modeTypes::deleteKeySendsDEL, false},
-        {table::modeTypes::altSendsEscape, false},
-        {table::modeTypes::keepSelection, true},
-        {table::modeTypes::selectToClipboard, false},
-        {table::modeTypes::bellIsUrgent, false},
-        {table::modeTypes::popOnBell, false},
-        {table::modeTypes::keepClipboard, false},
-        {table::modeTypes::XTREVWRAP2, false},
-        {table::modeTypes::enableAlternateScreenBufferSwitching, true},
-        {table::modeTypes::useAlternateScreenBuffer1047, false},
-        {table::modeTypes::saveCursor, true}, // xterm saves the initial cursor in both screen buffers.
-        {table::modeTypes::saveCursorAndUseAlternateScreenBuffer, false},
-        {table::modeTypes::setTerminfoFunctionKeyMode, false},
-        {table::modeTypes::setSunFunctionKeyMode, false},
-        {table::modeTypes::setHPFunctionKeyMode, false},
-        {table::modeTypes::setSCOFunctionKeyMode, false},
-        {table::modeTypes::setLegacyKeyboardEmulation, false},
-        {table::modeTypes::setVT220KeyboardEmulation, false},
-        {table::modeTypes::enableReadlineMouseButton1, false},
-        {table::modeTypes::enableReadlineMouseButton2, false},
-        {table::modeTypes::enableReadlineMouseButton3, false},
-        {table::modeTypes::setBracketedPasteMode, false},
-        {table::modeTypes::enableReadlineCharacterQuoting, false},
-        {table::modeTypes::enableReadlineNewlinePasting, false},
+    inline const mode::base defaultModes = {
+        {mode::types::sendMouseXY, false},
+        {mode::types::showToolbar, true}, // When toolbar support is compiled in.
+        {mode::types::startBlinkingCursor, false},
+        {mode::types::startBlinkingCursorReadOnly, false},
+        {mode::types::enableXOR, true},
+        {mode::types::showScrollbar, false},
+        {mode::types::enableFontShift, true},
+        {mode::types::allow_80_and_132_modes, false},
+        {mode::types::moreFix, false},
+        {mode::types::turnMarginBell, false},
+        {mode::types::XTREVWRAP, false},
+        {mode::types::XTLOGGING, false},
+        {mode::types::useAlternateScreenBuffer, false},
+        {mode::types::sendMouseXYOnPressAndRelease, false},
+        {mode::types::useHighliteMouseTracking, false},
+        {mode::types::useCellMotionMouseTracking, false},
+        {mode::types::useAllMotionMouseTracking, false},
+        {mode::types::sendFocusEvents, false},
+        {mode::types::enableUTF8MouseMode, false},
+        {mode::types::enableSGRMouseMode, false},
+        {mode::types::enableAlternateScrollMode, false},
+        {mode::types::scrollToBottomOnTTYOutput, true},
+        {mode::types::scrollToBottomOnKeyPress, false},
+        {mode::types::enableFastScroll, true},
+        {mode::types::enableUrxvtMouseMode, false},
+        {mode::types::enableSGRMousePixelMode, false},
+        {mode::types::utf8ReadOnly, true}, // Assume a UTF-8 locale.
+        {mode::types::cjkWidthReadOnly, false},
+        {mode::types::emojiWidthReadOnly, false},
+        {mode::types::privateWidthReadOnly, true},
+        {mode::types::interpretMetaKey, false}, // eightBitMeta defaults to off in a UTF-8 locale.
+        {mode::types::enableSpecialAltAndNumLockModifiers, true},
+        {mode::types::metaSendsEscape, false},
+        {mode::types::deleteKeySendsDEL, false},
+        {mode::types::altSendsEscape, false},
+        {mode::types::keepSelection, true},
+        {mode::types::selectToClipboard, false},
+        {mode::types::bellIsUrgent, false},
+        {mode::types::popOnBell, false},
+        {mode::types::keepClipboard, false},
+        {mode::types::XTREVWRAP2, false},
+        {mode::types::enableAlternateScreenBufferSwitching, true},
+        {mode::types::useAlternateScreenBuffer1047, false},
+        {mode::types::saveCursor, true}, // xterm saves the initial cursor in both screen buffers.
+        {mode::types::saveCursorAndUseAlternateScreenBuffer, false},
+        {mode::types::setTerminfoFunctionKeyMode, false},
+        {mode::types::setSunFunctionKeyMode, false},
+        {mode::types::setHPFunctionKeyMode, false},
+        {mode::types::setSCOFunctionKeyMode, false},
+        {mode::types::setLegacyKeyboardEmulation, false},
+        {mode::types::setVT220KeyboardEmulation, false},
+        {mode::types::enableReadlineMouseButton1, false},
+        {mode::types::enableReadlineMouseButton2, false},
+        {mode::types::enableReadlineMouseButton3, false},
+        {mode::types::setBracketedPasteMode, false},
+        {mode::types::enableReadlineCharacterQuoting, false},
+        {mode::types::enableReadlineNewlinePasting, false},
     };
 
-    struct alignas(128) components {
-        std::unordered_map<table::modeTypes, bool> enabledModes = defaultModes;
+    struct alignas(64) components {
+        mode::base activeModes = defaultModes;
         bool enabled = false;
         // The xterm mouse extension, represents highlight area data for copy/paste and locations.
         rectangle selectedArea;
@@ -235,6 +358,8 @@ namespace GGUI::terminal::xterm {
         void registerPatches();
 
         void requestCustomIdentification();
+
+        void requestModes(const mode::base::dynamicLinearMask& requestedModes);
     };
 }
 
