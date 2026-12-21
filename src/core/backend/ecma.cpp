@@ -15,6 +15,8 @@ namespace GGUI::terminal::ecma {
     void components::requestModes(mode::base<>::dynamicLinearMask requestedModes) {
         auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
+        if (filteredModes.empty()) return;
+
         std::vector<ecma::sequence::parameter::numeric> setModes;
         std::vector<ecma::sequence::parameter::numeric> resetModes;
 
@@ -33,6 +35,12 @@ namespace GGUI::terminal::ecma {
         currentStates->transmission.send(
             sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
         );
+    }
+    
+    void components::resetModes() {
+        auto toReset = activeModes.getDeviations();
+        activeModes.invertModes(toReset);
+        requestModes(toReset);
     }
 
     std::pair<IVector2, IVector2> components::getPresentationDirectionAsVector() {

@@ -305,6 +305,8 @@ namespace GGUI{
             insert(count, other);
         }
 
+        constexpr auto begin() { return data.begin(); }
+        constexpr auto end() { return data.begin() + count; }
         constexpr auto begin() const { return data.begin(); }
         constexpr auto end() const { return data.begin() + count; }
         constexpr size_t size() const { return count; }

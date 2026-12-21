@@ -182,11 +182,13 @@ namespace GGUI{
             }
             
             renderingThread.detach();  // Let the rendering thread able to std::exit.
-            eventThread.detach();  // Let the rendering thread able to std::exit.
+            eventThread.detach();  // Let the event thread able to std::exit.
             Logging_Scheduler.detach();
         }
 
         void deinit(){
+            terminal::currentStates->resetModes();
+
             SignalThreadTermination();
 
             logger::log("GGUI shutdown successful.");
@@ -267,6 +269,17 @@ namespace GGUI{
 
     void gguiHandle::setContent(element* App) {
         getRoot()->add(App);
+    }
+
+    void gguiHandle::requestDirectModes(std::initializer_list<std::pair<std::variant<
+        terminal::ecma::mode::types, 
+        terminal::dec::VT100::modeTypes,
+        terminal::dec::VT220::modeTypes,
+        terminal::dec::VT420::modeTypes,
+        terminal::xterm::mode::types>, bool>> requested
+    ) {
+        assert(terminal::currentStates);
+        terminal::currentStates->requestModes(requested);
     }
 
     /**

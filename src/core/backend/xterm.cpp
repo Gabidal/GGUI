@@ -204,23 +204,6 @@ namespace GGUI::terminal::xterm {
         }
     }
 
-    // this is a GGUI specific modes for the UI to work, these are not for general use!
-    void activateXtermModes() {
-        currentStates->transmission.send(
-            sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
-                dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
-                mode::types::useAllMotionMouseTracking
-            })
-        );
-
-        currentStates->transmission.send(
-            sequences::modeSettingFunctions::SET_PRIVATE_MODE.compile({
-                dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
-                mode::types::enableSGRMouseMode
-            })
-        );
-    }
-
     void components::validateXTVersionDCS(ecma::sequence::base* input) {
         auto DCS = static_cast<ecma::sequence::string*>(input);
         
@@ -250,8 +233,6 @@ namespace GGUI::terminal::xterm {
 
         auto& pages = currentStates->ecmaComponents.pageManager;
         pages.patch(csiPatch, ecma::configuration::repertoire::C1);
-
-        activateXtermModes();
     }
 
     void components::requestCustomIdentification() {
@@ -286,5 +267,11 @@ namespace GGUI::terminal::xterm {
         currentStates->transmission.send(
             sequences::modeSettingFunctions::RESET_PRIVATE_MODE.compile(resetModes)
         );
+    }
+    
+    void components::resetModes() {
+        auto toReset = activeModes.getDeviations();
+        activeModes.invertModes(toReset);
+        requestModes(toReset);
     }
 }

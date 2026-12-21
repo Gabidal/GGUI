@@ -1493,6 +1493,12 @@ namespace GGUI {
                         return this->getAllDifferent(deviations);
                     }
 
+                    constexpr void invertModes(dynamicLinearMask& filtered) const {
+                        for (auto& [mode, isSet] : filtered) {
+                            isSet = !isSet;
+                        }
+                    }
+
                     constexpr dynamicLinearMask getRawDeviations(linearMask<enumType, containerType> requested) const {
                         return deviations.getAllDifferent(requested);
                     }
@@ -2156,6 +2162,8 @@ namespace GGUI {
 
                 // Use this to interface mode activation
                 void requestModes(mode::base<>::dynamicLinearMask requestedModes);
+
+                void resetModes();
 
                 /**
                  * @brief A reference position on a line in the data component ahead of which the active data position can normally not be moved. 

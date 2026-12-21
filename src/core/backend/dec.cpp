@@ -35,6 +35,12 @@ namespace GGUI::terminal::dec {
                 sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
             );
         }
+        
+        void components::resetModes() {
+            auto toReset = activeModes.getDeviations();
+            activeModes.invertModes(toReset);
+            requestModes(toReset);
+        }
 
         namespace sequences {
             
@@ -162,6 +168,12 @@ namespace GGUI::terminal::dec {
                 sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
             );
         }
+        
+        void components::resetModes() {
+            auto toReset = activeModes.getDeviations();
+            activeModes.invertModes(toReset);
+            requestModes(toReset);
+        }
 
         namespace sequences {
             // Override of ecma miscellaneousControlFunctions
@@ -195,16 +207,6 @@ namespace GGUI::terminal::dec {
                 }
             }
         }
-
-        // this is a GGUI specific modes for the UI to work, these are not for general use!
-        void activateDECVT220Modes() {
-            currentStates->transmission.send(
-                VT100::sequences::modeSettingFunctions::RESET_MODE.compile({
-                    dec::sequence::specialParameter(ecma::table::parameters::PRIVATE),
-                    static_cast<VT100::modeTypes>(modeTypes::TEXT_CURSOR_ENABLE)
-                })
-            );
-        }
     }
 
     namespace VT420 {
@@ -236,6 +238,12 @@ namespace GGUI::terminal::dec {
             currentStates->transmission.send(
                 sequences::modeSettingFunctions::RESET_MODE.compile(resetModes)
             );
+        }
+        
+        void components::resetModes() {
+            auto toReset = activeModes.getDeviations();
+            activeModes.invertModes(toReset);
+            requestModes(toReset);
         }
 
         namespace sequences {
@@ -302,7 +310,6 @@ namespace GGUI::terminal::dec {
 
         if (VT220Components.enabled || VT420Components.enabled) {
             pages.patch(VT220::csiPatch, ecma::configuration::repertoire::C1);
-            VT220::activateDECVT220Modes();
         }
 
         if (VT420Components.enabled) {

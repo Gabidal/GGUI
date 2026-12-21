@@ -7,6 +7,11 @@ using namespace GGUI;
 int main() {
     // As long as this object exists GGUI will be accessible
     gguiHandle app;
+    app.requestDirectModes({
+        {terminal::dec::VT220::modeTypes::TEXT_CURSOR_ENABLE, false},
+        {terminal::xterm::mode::types::useAllMotionMouseTracking, true},
+        {terminal::xterm::mode::types::enableSGRMouseMode, true},
+    });
     
     pauseGGUI([&app](){
         app.setContent(

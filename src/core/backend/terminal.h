@@ -191,6 +191,8 @@ namespace GGUI {
                 dec::VT420::modeTypes,
                 xterm::mode::types>, bool>>
             );
+
+            void resetModes();
         };
 
         struct alignas(128) renderable {

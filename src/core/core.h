@@ -109,6 +109,14 @@ namespace GGUI{
         ~gguiHandle();
 
         void setContent(element*);
+
+        void requestDirectModes(std::initializer_list<std::pair<std::variant<
+            terminal::ecma::mode::types, 
+            terminal::dec::VT100::modeTypes,
+            terminal::dec::VT220::modeTypes,
+            terminal::dec::VT420::modeTypes,
+            terminal::xterm::mode::types>, bool>>
+        );
     };
 
     extern element* getElement(std::string_view name);

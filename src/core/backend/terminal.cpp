@@ -346,22 +346,30 @@ namespace GGUI::terminal {
                 VT220Modes.push_back({std::get<dec::VT220::modeTypes>(someMode.first), someMode.second});
             } else if (std::holds_alternative<dec::VT420::modeTypes>(someMode.first)) {
                 VT420Modes.push_back({std::get<dec::VT420::modeTypes>(someMode.first), someMode.second});
-            } else if (std::holds_alternative<dec::VT420::modeTypes>(someMode.first)) {
+            } else if (std::holds_alternative<xterm::mode::types>(someMode.first)) {
                 xtermModes.push_back({std::get<xterm::mode::types>(someMode.first), someMode.second});
             }
         }
 
-        assert(!ecmaModes.empty() && !ecmaComponents.enabled);
-        assert(!VT100Modes.empty() && !decComponents.VT100Components.enabled);
-        assert(!VT220Modes.empty() && !decComponents.VT220Components.enabled);
-        assert(!VT420Modes.empty() && !decComponents.VT420Components.enabled);
-        assert(!xtermModes.empty() && !xtermComponents.enabled);
+        assert(!ecmaModes.empty() && ecmaComponents.enabled);
+        assert(!VT100Modes.empty() && decComponents.VT100Components.enabled);
+        assert(!VT220Modes.empty() && decComponents.VT220Components.enabled);
+        assert(!VT420Modes.empty() && decComponents.VT420Components.enabled);
+        assert(!xtermModes.empty() && xtermComponents.enabled);
 
         ecmaComponents.requestModes(ecmaModes);
         decComponents.VT100Components.requestModes(VT100Modes);
         decComponents.VT220Components.requestModes(VT220Modes);
         decComponents.VT420Components.requestModes(VT420Modes);
         xtermComponents.requestModes(xtermModes);
+    }
+
+    void base::resetModes() {
+        ecmaComponents.resetModes();
+        decComponents.VT100Components.resetModes();
+        decComponents.VT220Components.resetModes();
+        decComponents.VT420Components.resetModes();
+        xtermComponents.resetModes();
     }
 
     void init(converter::input::base* inputPoller) {

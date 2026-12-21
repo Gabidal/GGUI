@@ -150,6 +150,7 @@ namespace GGUI::terminal {
                 constexpr components() = default;
 
                 void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
+                void resetModes();
             };
 
             namespace sequences {
@@ -343,6 +344,7 @@ namespace GGUI::terminal {
                 constexpr components() = default;
                 
                 void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
+                void resetModes();
             };
 
             namespace sequences {
@@ -427,6 +429,7 @@ namespace GGUI::terminal {
                 constexpr components() = default;
                 
                 void requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes);
+                void resetModes();
             };
             
             namespace sequences {

@@ -182,6 +182,12 @@ namespace GGUI::terminal::xterm {
 
                 return result;
             }
+            
+            constexpr void invertModes(dynamicLinearMask& filtered) const {
+                for (auto& [mode, isSet] : filtered) {
+                    isSet = !isSet;
+                }
+            }
 
             // Also updates internal synced deviation, so only use this once per requested modes.
             using filteredModeParameters = std::vector<std::pair<ecma::sequence::parameter::numeric, bool>>;
@@ -360,6 +366,8 @@ namespace GGUI::terminal::xterm {
         void requestCustomIdentification();
 
         void requestModes(const mode::base::dynamicLinearMask& requestedModes);
+
+        void resetModes();
     };
 }
 
