@@ -282,11 +282,12 @@ namespace GGUI{
         }
     };
 
-    template<typename T, size_t capacity = (size_t)T::__max - (size_t)T::__min>
+    template<typename T, size_t _capacity = (size_t)T::__max - (size_t)T::__min>
     class inplaceVector {
-        std::array<T, capacity> data;
+        std::array<T, _capacity> data;
         size_t count = 0;
     public:
+        static constexpr size_t capacity = _capacity;
 
         constexpr void push_back(const T& value) {
             assert(count < capacity);

@@ -322,20 +322,39 @@ namespace GGUI::terminal {
             if (xtermComponents.verifyExtensions(sequence)) continue;        // skip going through with others.
             // if (kittyComponents.verifyExtensions(sequence)) continue;     // skip going through with others.
         }
+
+        notifyExtensionIdentification();
     }
 
+    void base::notifyExtensionIdentification() {
+        std::unique_lock lock(mutex);
+        extensionIdentificationComplete = true;
+        condition.notify_all();
+    }
+
+    void base::waitForExtensionIdentificationToBeCompleted() {
+        std::unique_lock lock(mutex);
+        // Only wait for some time and not stall
+        condition.wait(lock, [&](){ return extensionIdentificationComplete; });
+
+        return;
+    }
+
+    TODO("Replace this with a abstraction layer to hide ugly backend specifics")
     void base::requestModes(std::initializer_list<std::pair<std::variant<
         ecma::mode::types, 
         dec::VT100::modeTypes,
         dec::VT220::modeTypes,
         dec::VT420::modeTypes,
-        xterm::mode::types>, bool>> allModes) 
+        xterm::mode::types,
+        interrupt::types>, bool>> allModes) 
     {
         ecma::mode::base<>::dynamicLinearMask ecmaModes;
         ecma::mode::base<dec::VT100::modeTypes>::dynamicLinearMask VT100Modes;
         ecma::mode::base<dec::VT220::modeTypes>::dynamicLinearMask VT220Modes;
         ecma::mode::base<dec::VT420::modeTypes>::dynamicLinearMask VT420Modes;
         xterm::mode::base::dynamicLinearMask xtermModes;
+        interrupt::dynamicLinearMask interrupts;
 
         for (auto someMode : allModes) {
             if (std::holds_alternative<ecma::mode::types>(someMode.first)) {
@@ -348,20 +367,29 @@ namespace GGUI::terminal {
                 VT420Modes.push_back({std::get<dec::VT420::modeTypes>(someMode.first), someMode.second});
             } else if (std::holds_alternative<xterm::mode::types>(someMode.first)) {
                 xtermModes.push_back({std::get<xterm::mode::types>(someMode.first), someMode.second});
+            } else if (std::holds_alternative<interrupt::types>(someMode.first)) {
+                interrupts.push_back({std::get<interrupt::types>(someMode.first), someMode.second});
             }
         }
 
-        assert(!ecmaModes.empty() && ecmaComponents.enabled);
-        assert(!VT100Modes.empty() && decComponents.VT100Components.enabled);
-        assert(!VT220Modes.empty() && decComponents.VT220Components.enabled);
-        assert(!VT420Modes.empty() && decComponents.VT420Components.enabled);
-        assert(!xtermModes.empty() && xtermComponents.enabled);
+        waitForExtensionIdentificationToBeCompleted();
+
+        assert(ecmaModes.empty()  || (!ecmaModes.empty() && ecmaComponents.enabled));
+        assert(VT100Modes.empty() || (!VT100Modes.empty() && decComponents.VT100Components.enabled));
+        assert(VT220Modes.empty() || (!VT220Modes.empty() && decComponents.VT220Components.enabled));
+        assert(VT420Modes.empty() || (!VT420Modes.empty() && decComponents.VT420Components.enabled));
+        assert(xtermModes.empty() || (!xtermModes.empty() && xtermComponents.enabled));
 
         ecmaComponents.requestModes(ecmaModes);
         decComponents.VT100Components.requestModes(VT100Modes);
         decComponents.VT220Components.requestModes(VT220Modes);
         decComponents.VT420Components.requestModes(VT420Modes);
         xtermComponents.requestModes(xtermModes);
+        interrupt::flush(interrupts);
+    }
+
+    void base::reset() {
+        resetModes();
     }
 
     void base::resetModes() {

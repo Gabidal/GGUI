@@ -157,6 +157,22 @@ namespace GGUI {
             void addToQueue(std::string_view input);
         };
 
+        namespace interrupt {
+            enum class types : uint8_t {
+                __min       = 0,
+                NONE        = __min,
+                DEFAULT     = __min,
+                
+                CTRL_C,
+                
+                // ...
+                __max,
+            };
+            using dynamicLinearMask = inplaceVector<std::pair<types, bool>, (size_t)types::__max - (size_t)types::__min>;
+
+            void flush(dynamicLinearMask);
+        }
+
         class base {
         public:
             ecma::components ecmaComponents;
@@ -178,20 +194,34 @@ namespace GGUI {
 
             base(converter::input::base* reg) : keyRegistry(reg) {}
 
+            ~base() { reset(); }
+
             // Used in converter::input thread to read incoming buffer and parses them. Parsed sequences are stored inside base::transmission.
             void parseInput();
 
             // Checks for terminal extensions and enables them if available.
             void enableExtensions();
+            
+            // Use this to check wether the extensions and subsequent modules are loaded or not
+            void waitForExtensionIdentificationToBeCompleted();
 
             void requestModes(std::initializer_list<std::pair<std::variant<
                 ecma::mode::types, 
                 dec::VT100::modeTypes,
                 dec::VT220::modeTypes,
                 dec::VT420::modeTypes,
-                xterm::mode::types>, bool>>
+                xterm::mode::types,
+                interrupt::types>, bool>>
             );
 
+            void reset();
+
+        protected:
+            bool extensionIdentificationComplete = false;
+            std::mutex mutex;
+            std::condition_variable condition;
+            void notifyExtensionIdentification();
+        
             void resetModes();
         };
 

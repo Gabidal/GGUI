@@ -119,6 +119,57 @@ namespace GGUI::terminal {
             GGUI::logger::log("ERROR: Failed to set SIGWINCH handler: " + std::string(strerror(errno)));
         }
     }
+    
+    // Whitelist of what signals are permitted to terminate GGUI
+    class SignalWhitelist {
+        static constexpr std::array<int, 4> defaultSignalTriggers = {
+            SIGINT,     // ctrl+c
+            SIGSTOP,    // ctrl+z
+            SIGTERM,
+            SIGQUIT,
+        };
+    public:
+        sigset_t listed;
+
+        SignalWhitelist() {
+            sigemptyset(&listed);
+            for (auto i : defaultSignalTriggers) {
+                sigaddset(&listed, i);
+            }
+        }
+        
+        void modify(inplaceVector<std::pair<int, bool>, interrupt::dynamicLinearMask::capacity> given) {
+            for (auto i : given) {
+                if (i.second) sigaddset(&listed, i.first);
+                else sigaddset(&listed, i.first);
+            }
+        }
+    } activeSignalWhitelist;
+
+    // Signal handler thread function
+    void onTerminationCleanupThread() {
+        int sig = 0;
+        while (true) {
+            if (sigwait(&activeSignalWhitelist.listed, &sig) != 0) continue;
+
+            // Got signal: safe context here!
+            core::SignalThreadTermination();
+            break;  // Or handle multiple if needed
+        }
+    }
+
+    /*
+     * As mentioned by https://docs.oracle.com/cd/E19120-01/open.solaris/816-5137/gen-75415/index.html
+     * "All signals identified by the set argument must be blocked on all threads, including the calling thread. Otherwise, sigwait() might not work correctly."
+     */
+    TODO("NOTE: the activesignalWhitelist is not updated here!!!")
+    void setGracefulExitOnCrash() {
+        // Block in all current/future threads
+        pthread_sigmask(SIG_BLOCK, &activeSignalWhitelist.listed, nullptr);  
+
+        std::thread sigThread(onTerminationCleanupThread);
+        sigThread.detach(); // Make it independent.
+    }
 
     void platformInit() {
         // By default we route to the standard streams, but this can be changed by calling routeTo with custom paths and flags.
@@ -129,6 +180,9 @@ namespace GGUI::terminal {
 
         // Set up automatic screen resize handling
         setAutomaticScreenResizeHandler();
+
+        // Handles what the ~gguiHandler() cant
+        setGracefulExitOnCrash();
     }
 
     // Used from outside linux.cpp to ask regardless of platform type, whether the connection was established correctly
@@ -138,6 +192,23 @@ namespace GGUI::terminal {
 
     // Default deinit (NOP)
     void platformDeinit() {}
+
+    void interrupt::flush(interrupt::dynamicLinearMask requested) {
+        // remap the incoming bitmask into linux specific signal values
+        inplaceVector<std::pair<int, bool>, requested.capacity> result;
+
+        for (auto req : requested) {
+            switch (req.first) {
+                case interrupt::types::CTRL_C: 
+                    result.push_back({(int)req.first, req.second});
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        activeSignalWhitelist.modify(result);
+    }
 
     // Here we translate the linux specific termios and API it back via the terminal::transmission data
     void queryInput() {

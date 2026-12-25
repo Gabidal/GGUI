@@ -7,14 +7,15 @@ using namespace GGUI;
 int main() {
     // As long as this object exists GGUI will be accessible
     gguiHandle app;
-    app.requestDirectModes({
+    app.accessBackend()->requestModes({
         {terminal::dec::VT220::modeTypes::TEXT_CURSOR_ENABLE, false},
         {terminal::xterm::mode::types::useAllMotionMouseTracking, true},
         {terminal::xterm::mode::types::enableSGRMouseMode, true},
+        {terminal::interrupt::types::CTRL_C, false}
     });
     
     pauseGGUI([&app](){
-        app.setContent(
+        app.addContent(
             (new listView{
                 // You want press this one, since it does not have an on_click handle
                 (new textField("You Can't press me"))->setTextAlignment(
@@ -35,6 +36,6 @@ int main() {
     });
 
     // Your program...
-    // GGUI::waitForTermination();
-    sleep(5);
+    GGUI::waitForTermination();
+    // sleep(5);
 }

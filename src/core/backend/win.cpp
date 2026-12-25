@@ -148,6 +148,10 @@ namespace GGUI::terminal {
         }
     };
 
+    void base::disableKeybinds(disable::keybinds bitmask) {
+        
+    }
+
     void queryInputs() {
         // Read the console input and store it in inputQuery.
         ReadConsoleInput(

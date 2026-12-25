@@ -172,6 +172,19 @@ namespace GGUI{
                 thread::eventThread();
             });
 
+            
+            if (std::atexit(deinit)){
+                logger::log("Failed to register exit handler.");
+            }
+
+            if (std::at_quick_exit(deinit)) {
+                logger::log("Failed to register quick exit handler.");
+            }
+
+            if (std::get_terminate() != deinit) {
+                std::set_terminate(deinit);
+            }
+
             logger::log("GGUI Core initialization complete.");
 
             {
@@ -187,7 +200,7 @@ namespace GGUI{
         }
 
         void deinit(){
-            terminal::currentStates->resetModes();
+            terminal::currentStates->reset();
 
             SignalThreadTermination();
 
@@ -267,19 +280,13 @@ namespace GGUI{
         core::deinit();
     }
 
-    void gguiHandle::setContent(element* App) {
+    void gguiHandle::addContent(element* App) {
         getRoot()->add(App);
     }
 
-    void gguiHandle::requestDirectModes(std::initializer_list<std::pair<std::variant<
-        terminal::ecma::mode::types, 
-        terminal::dec::VT100::modeTypes,
-        terminal::dec::VT220::modeTypes,
-        terminal::dec::VT420::modeTypes,
-        terminal::xterm::mode::types>, bool>> requested
-    ) {
+    terminal::base* gguiHandle::accessBackend() {
         assert(terminal::currentStates);
-        terminal::currentStates->requestModes(requested);
+        return terminal::currentStates;
     }
 
     /**

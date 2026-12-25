@@ -216,6 +216,7 @@ namespace GGUI::terminal::xterm {
         if (!preview.starts_with(">|XTerm(")) return;   // We dont really care about the VT emulation number here, since our later probe system will regardless recognize capabilities
 
         enabled = true;
+        currentStates->ecmaComponents.enabled = true;
     }
 
     bool components::verifyExtensions(ecma::sequence::base* parsed) {

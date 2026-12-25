@@ -105,18 +105,13 @@ namespace GGUI{
     extern void pauseGGUI(std::function<void()> f);
 
     struct gguiHandle {
-        gguiHandle();
-        ~gguiHandle();
+        gguiHandle();   // Starts up all of GGUI
+        ~gguiHandle();  // Gracefully de-inits all of GGUI
 
-        void setContent(element*);
+        void addContent(element*);
 
-        void requestDirectModes(std::initializer_list<std::pair<std::variant<
-            terminal::ecma::mode::types, 
-            terminal::dec::VT100::modeTypes,
-            terminal::dec::VT220::modeTypes,
-            terminal::dec::VT420::modeTypes,
-            terminal::xterm::mode::types>, bool>>
-        );
+        TODO("Add a nice abstraction layer as alternative to this overwhelming backend specifics")
+        terminal::base* accessBackend();
     };
 
     extern element* getElement(std::string_view name);

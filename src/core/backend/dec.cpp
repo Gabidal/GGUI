@@ -305,10 +305,15 @@ namespace GGUI::terminal::dec {
         auto& pages = currentStates->ecmaComponents.pageManager;
 
         if (VT100Components.enabled || VT220Components.enabled || VT420Components.enabled) {
+            // Enable all underlying components
+            currentStates->ecmaComponents.enabled = true;
+            currentStates->decComponents.VT100Components.enabled = true;
             pages.patch(VT100::csiPatch, ecma::configuration::repertoire::C1);
         }
-
+        
         if (VT220Components.enabled || VT420Components.enabled) {
+            // Enable all underlying components
+            currentStates->decComponents.VT220Components.enabled = true;
             pages.patch(VT220::csiPatch, ecma::configuration::repertoire::C1);
         }
 
