@@ -18,6 +18,44 @@ namespace GGUI::logger {
     // File handle for logging to files for Atomic access across different threads.
     thread::guard<std::basic_ofstream<char>> handle;
 
+    namespace internal {
+        std::thread thread;
+
+        enum class terminationStatusTypes : sig_atomic_t {
+            WORKING,
+            REQUESTED_TERMINATION,
+            TERMINATED
+        };
+
+        // Logger thread uses separate notify, so that it has chance to flush logged things
+        sig_atomic_t requestLoggerThreadTermination = (sig_atomic_t)terminationStatusTypes::WORKING;
+
+        void signalLoggerThreadTermination() {
+            std::lock_guard<std::mutex> lock(thread::concurrency::mutex);
+    
+            // Gracefully shutdown event and rendering threads.
+            requestLoggerThreadTermination = (sig_atomic_t)terminationStatusTypes::REQUESTED_TERMINATION;
+    
+            thread::concurrency::condition.notify_all();
+        }
+    
+        void waitForLoggerTermination() {
+            std::unique_lock lock(thread::concurrency::mutex);
+            thread::concurrency::condition.wait(lock, [&](){ return requestLoggerThreadTermination == (sig_atomic_t)terminationStatusTypes::TERMINATED; });
+        }
+    }
+    
+    void shutdown() {
+        log("Shutting down logger thread...");
+        internal::signalLoggerThreadTermination();
+        
+        if (internal::thread.joinable()) {
+            internal::thread.join();
+        }
+
+        internal::waitForLoggerTermination();
+    }
+
     // to enable default to nullptr for Guard
     class queue{
     public:
@@ -108,14 +146,6 @@ namespace GGUI::logger {
 
         while (true){
             try {
-                {
-                    std::unique_lock lock(thread::concurrency::mutex);
-
-                    if (thread::concurrency::requestTermination){
-                        break;
-                    }
-                }
-
                 // First we'll quickly do a checkup into the AllQueues and look if there is anything to log.
                 allQueues([](auto& self){
                     for (auto* queue : self){
@@ -137,6 +167,17 @@ namespace GGUI::logger {
                     out.flush();
                 });
 
+                // Check termination here, so that exit logs have a chance to be flushed
+                {
+                    std::unique_lock lock(thread::concurrency::mutex);
+
+                    if (internal::requestLoggerThreadTermination == (sig_atomic_t)internal::terminationStatusTypes::REQUESTED_TERMINATION) {
+                        internal::requestLoggerThreadTermination = (sig_atomic_t)internal::terminationStatusTypes::TERMINATED;
+                        thread::concurrency::condition.notify_all();
+                        break;
+                    }
+                }
+
                 std::chrono::steady_clock::duration SleepTime = SETTINGS::MAX_UPDATE_SPEED;
 
                 std::this_thread::sleep_for(SleepTime);
@@ -145,5 +186,11 @@ namespace GGUI::logger {
                 std::cerr << "logger crashed because: " << e.what() << std::endl;
             }
         }
+    }
+
+    void init() {
+        internal::thread = std::thread([](){    // Logger thread
+            logger::loggerThread();
+        });
     }
 }

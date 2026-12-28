@@ -67,7 +67,7 @@ namespace GGUI{
 
         extern std::string constructLoggerFileName();
 
-        extern void SignalThreadTermination();
+        extern void SignalWorkerThreadTermination();
 
         extern void recallMemories();
 

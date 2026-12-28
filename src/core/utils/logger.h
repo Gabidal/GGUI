@@ -15,6 +15,10 @@ namespace GGUI::logger {
     extern void log(const std::string& Text);
 
     extern void loggerThread();
+
+    extern void init();
+
+    extern void shutdown();
 }
 
 #endif

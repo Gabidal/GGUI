@@ -38,7 +38,7 @@ namespace GGUI{
     namespace core{
         std::vector<std::function<void()>> userCleanupCallbacks;        // User defined functions to be called on cleanup
 
-        std::vector<std::thread> Sub_Threads;
+        std::vector<std::thread> workerThreads;
 
         std::vector<class bufferCapture*> globalBufferCaptures;
 
@@ -69,11 +69,11 @@ namespace GGUI{
             return oss.str();
         }
 
-        void SignalThreadTermination(){
+        void SignalWorkerThreadTermination(){
             std::lock_guard<std::mutex> lock(thread::concurrency::mutex);
 
             // Gracefully shutdown event and rendering threads.
-            thread::concurrency::requestTermination = true;
+            thread::concurrency::requestWorkerThreadTermination = true;
 
             thread::concurrency::condition.notify_all();
         }
@@ -146,9 +146,7 @@ namespace GGUI{
             // This is called on the behalf of platform specific signal handling which could determine thread behaviour, which is why this is called first.
             terminal::requestPlatformRequiredSignalHandlingSetupBeforeThreadSpawn();
 
-            std::thread Logging_Scheduler([](){
-                logger::loggerThread();
-            });
+            logger::init();
 
             logger::log("Starting GGUI Core initialization...");
 
@@ -167,26 +165,18 @@ namespace GGUI{
 
             terminal::currentStates->screen.link(main);
 
-            std::thread renderingThread([](){
+            workerThreads.emplace_back([](){    // Rendering thread
                 thread::renderer();
             });
             
-            std::thread eventThread([](){
+            workerThreads.emplace_back([](){    // Event thread
                 thread::eventThread();
             });
 
             
-            if (std::atexit(deinit)){
-                logger::log("Failed to register exit handler.");
-            }
-
-            if (std::at_quick_exit(deinit)) {
-                logger::log("Failed to register quick exit handler.");
-            }
-
-            if (std::get_terminate() != deinit) {
-                std::set_terminate(deinit);
-            }
+            // if (std::atexit(deinit)){
+            //     logger::log("Failed to register exit handler.");
+            // }
 
             logger::log("GGUI Core initialization complete.");
 
@@ -196,18 +186,22 @@ namespace GGUI{
                 // Remove NOT_INITALIZED from the render thread flag.
                 thread::concurrency::pauseRenderThread = thread::status::PAUSED;
             }
-            
-            renderingThread.detach();  // Let the rendering thread able to std::exit.
-            eventThread.detach();  // Let the event thread able to std::exit.
-            Logging_Scheduler.detach();
         }
 
         void deinit(){
             terminal::currentStates->reset();
 
-            SignalThreadTermination();
+            SignalWorkerThreadTermination();
+
+            // Join all sub threads
+            for (std::thread& t : workerThreads){
+                if (t.joinable())
+                    t.join();
+            }
 
             logger::log("GGUI shutdown successful.");
+
+            logger::shutdown();
         }
     
         /**
@@ -280,7 +274,7 @@ namespace GGUI{
     gguiHandle::~gguiHandle() {
         logger::log("Shutting down GGUI...");
 
-        // core::deinit();      // called from std::at_exit()
+        core::deinit();
     }
 
     void gguiHandle::addContent(element* App) {
@@ -299,7 +293,7 @@ namespace GGUI{
      * @param signum The exit code for the application.
      */
     void EXIT(int signum){
-        core::SignalThreadTermination();
+        core::SignalWorkerThreadTermination();
 
         // Exit the application with the specified exit code
         exit(signum);
@@ -313,7 +307,7 @@ namespace GGUI{
      */
     void waitForTermination() {
         std::unique_lock lock(thread::concurrency::mutex);
-        thread::concurrency::condition.wait(lock, [&](){ return thread::concurrency::requestTermination; });
+        thread::concurrency::condition.wait(lock, [&](){ return thread::concurrency::requestWorkerThreadTermination; });
     }
 
     listView* getRoot() {

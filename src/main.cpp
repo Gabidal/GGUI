@@ -11,6 +11,7 @@ int main() {
         {terminal::dec::VT220::modeTypes::TEXT_CURSOR_ENABLE, false},
         {terminal::xterm::mode::types::useAllMotionMouseTracking, true},
         {terminal::xterm::mode::types::enableSGRMouseMode, true},
+        {terminal::xterm::mode::types::saveCursorAndUseAlternateScreenBuffer, true},
         {terminal::interrupt::types::CTRL_C, true}
     });
     

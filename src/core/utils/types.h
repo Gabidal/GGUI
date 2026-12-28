@@ -443,6 +443,8 @@ namespace GGUI{
         static_assert(std::is_unsigned_v<containerType>, "Underlying enum's container type must be unsigned!");
     protected:
         static constexpr size_t capacity = static_cast<containerType>(enumType::__max) - static_cast<containerType>(enumType::__min);
+        static constexpr size_t min = static_cast<containerType>(enumType::__min);
+        static constexpr size_t max = static_cast<containerType>(enumType::__max);
         static_assert(
             capacity <= std::numeric_limits<containerType>::digits,
             "__max overflows containerType max bit!"
@@ -495,7 +497,7 @@ namespace GGUI{
         constexpr inplaceVector<enumType, capacity> getAll() const {
             inplaceVector<enumType, capacity> result;
 
-            for (containerType i = 0; i < capacity; ++i) {
+            for (containerType i = min; i < max; ++i) {
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != 0) {
                     result.push_back(static_cast<enumType>(i));
@@ -508,7 +510,7 @@ namespace GGUI{
         constexpr inplaceVector<std::pair<enumType, bool>, capacity> getAllDifferent(const linearMask& other) const {
             inplaceVector<std::pair<enumType, bool>, capacity> result;
 
-            for (containerType i = 0; i < capacity; ++i) {
+            for (containerType i = min; i < max; ++i) {
                 containerType bitMask = toBitMask(static_cast<enumType>(i));  // If first enum value is zero, avoid -1
                 if ((data & bitMask) != (other.data & bitMask)) {
                     result.push_back({static_cast<enumType>(i), (data & bitMask) != 0});

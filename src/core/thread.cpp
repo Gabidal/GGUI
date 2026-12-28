@@ -29,7 +29,8 @@ namespace GGUI::thread {
         int LOCKED = 0;
         status pauseRenderThread = status::NOT_INITIALIZED;
 
-        sig_atomic_t requestTermination = false;
+        // Notifys all worker threads excluding logger thread.
+        sig_atomic_t requestWorkerThreadTermination = false;
     }
 
     std::chrono::steady_clock::time_point Previous_Time;
@@ -66,18 +67,17 @@ namespace GGUI::thread {
         while (true){
             {
                 std::unique_lock lock(concurrency::mutex);
-                concurrency::condition.wait(lock, [&](){ return concurrency::pauseRenderThread == status::REQUESTING_RENDERING || concurrency::requestTermination; });
+                concurrency::condition.wait(lock, [&](){ return concurrency::pauseRenderThread == status::REQUESTING_RENDERING || concurrency::requestWorkerThreadTermination; });
 
-                concurrency::pauseRenderThread = status::RENDERING;
+                if (concurrency::requestWorkerThreadTermination) {
+                    concurrency::pauseRenderThread = status::PAUSED;
+                    concurrency::condition.notify_all();
+                    break;
+                } else concurrency::pauseRenderThread = status::RENDERING;
             }
 
             // Save current time, we have the right to overwrite unto the other thread, since they always run after each other and not at same time.
             Previous_Time = std::chrono::steady_clock::now();
-
-            // Check for carry signals if the rendering scheduler needs to be terminated.
-            if (concurrency::requestTermination){
-                break;  // Break out of the loop if the terminate flag is set
-            }
 
             if (getRoot()){
                 identicalFrame = true; // Assume that the incoming frame will be identical.
@@ -180,10 +180,10 @@ namespace GGUI::thread {
                 std::unique_lock lock(concurrency::mutex);
 
                 concurrency::condition.wait(lock, [&](){ 
-                    return concurrency::pauseRenderThread == status::PAUSED || concurrency::requestTermination; 
+                    return concurrency::pauseRenderThread == status::PAUSED || concurrency::requestWorkerThreadTermination; 
                 });
 
-                if (concurrency::requestTermination){
+                if (concurrency::requestWorkerThreadTermination){
                     break;
                 }
             }

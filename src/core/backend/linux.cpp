@@ -184,7 +184,7 @@ namespace GGUI::terminal {
             if (sigwait(&activeSignalWhitelist.listed, &sig) != 0) continue;
 
             // Got signal: safe context here!
-            core::SignalThreadTermination();
+            core::SignalWorkerThreadTermination();
             break;  // Or handle multiple if needed
         }
     }

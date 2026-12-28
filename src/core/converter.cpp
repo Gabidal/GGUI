@@ -11,12 +11,13 @@
 namespace GGUI::core {
     extern selectable focusedOn;
     extern selectable hoveredOn;
+    extern std::vector<std::thread> workerThreads;
 }
 
 namespace GGUI::converter {
     namespace input {
         base::base() {
-            pollingThread = std::thread([this](){
+            core::workerThreads.emplace_back([this](){
                 this->inputThread();
             });
         }
@@ -31,7 +32,7 @@ namespace GGUI::converter {
                 {
                     std::unique_lock lock(thread::concurrency::mutex);
 
-                    if (thread::concurrency::requestTermination){
+                    if (thread::concurrency::requestWorkerThreadTermination){
                         break;
                     }
                 }

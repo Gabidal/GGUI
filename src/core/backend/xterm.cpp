@@ -273,7 +273,6 @@ namespace GGUI::terminal::xterm {
     
     void components::resetModes() {
         auto toReset = activeModes.getDeviations();
-        activeModes.invertModes(toReset);
         requestModes(toReset);
     }
 }

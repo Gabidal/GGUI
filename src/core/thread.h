@@ -31,7 +31,8 @@ namespace GGUI::thread {
 
         extern status pauseRenderThread;
 
-        extern sig_atomic_t requestTermination;
+        extern sig_atomic_t requestWorkerThreadTermination;
+        extern sig_atomic_t requestLoggerThreadTermination;
     }
 
     template<typename T>

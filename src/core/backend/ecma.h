@@ -1500,13 +1500,13 @@ namespace GGUI {
                     }
 
                     constexpr dynamicLinearMask getRawDeviations(linearMask<enumType, containerType> requested) const {
-                        return deviations.getAllDifferent(requested);
+                        return requested.getAllDifferent(deviations);
                     }
 
                     // Also updates internal synced deviation, so only use this once per requested modes.
                     using filteredModeParameters = inplaceVector<std::pair<ecma::sequence::parameter::numeric, bool>, capacity>;
                     [[nodiscard("Unique instanced return")]] filteredModeParameters filterModeRequests(dynamicLinearMask requested) {
-                        auto differencesToSync = deviations.getAllDifferent(requested);
+                        auto differencesToSync = getRawDeviations(requested);
 
                         filteredModeParameters result;
 
