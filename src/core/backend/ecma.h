@@ -1416,7 +1416,7 @@ namespace GGUI {
                         // Now that we have parsed the full sequence we know the header and the postfix e.g final function + intermediates
                         configuration::cell currentCell = currentPage.get(parsedSequence, parsedSequence->getPostfix());
 
-                        if (currentCell.empty()) return {0, nullptr};    // No handler for the given sequence, return null.
+                        if (currentCell.empty()) return {parsedLength, parsedSequence};    // No handler implemented for the given sequence, but sequencing probably still has occurred, so we can return those.
 
                         // Call the functionality given by the parser
                         currentCell.handler(parsedSequence);

@@ -374,11 +374,11 @@ namespace GGUI::terminal {
 
         waitForExtensionIdentificationToBeCompleted();
 
-        assert(ecmaModes.empty()  || (!ecmaModes.empty() && ecmaComponents.enabled));
-        assert(VT100Modes.empty() || (!VT100Modes.empty() && decComponents.VT100Components.enabled));
-        assert(VT220Modes.empty() || (!VT220Modes.empty() && decComponents.VT220Components.enabled));
-        assert(VT420Modes.empty() || (!VT420Modes.empty() && decComponents.VT420Components.enabled));
-        assert(xtermModes.empty() || (!xtermModes.empty() && xtermComponents.enabled));
+        if (ecmaModes.empty()  || (!ecmaModes.empty() && ecmaComponents.enabled)) logger::log("Requesting ecma modes failed.");
+        if (VT100Modes.empty() || (!VT100Modes.empty() && decComponents.VT100Components.enabled)) logger::log("Requesting VT100 modes failed.");
+        if (VT220Modes.empty() || (!VT220Modes.empty() && decComponents.VT220Components.enabled)) logger::log("Requesting VT220 modes failed.");
+        if (VT420Modes.empty() || (!VT420Modes.empty() && decComponents.VT420Components.enabled)) logger::log("Requesting VT420 modes failed.");
+        if (xtermModes.empty() || (!xtermModes.empty() && xtermComponents.enabled)) logger::log("Requesting xterm modes failed.");
 
         ecmaComponents.requestModes(ecmaModes);
         decComponents.VT100Components.requestModes(VT100Modes);

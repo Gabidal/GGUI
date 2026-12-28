@@ -13,6 +13,7 @@ namespace GGUI::terminal::ecma {
     configuration::page G0(configuration::layout::graphical::getRelativeGraphicalPageLayout(configuration::layout::graphical::type::B));
 
     void components::requestModes(mode::base<>::dynamicLinearMask requestedModes) {
+        if (!enabled) return;
         auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
         if (filteredModes.empty()) return;

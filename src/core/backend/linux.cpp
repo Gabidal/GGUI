@@ -16,22 +16,37 @@
 
 #include "../core.h"
 
+// Sources for interrupts
+// https://man7.org/linux/man-pages/man3/termios.3.html
+// https://www.ecma-international.org/wp-content/uploads/ECMA-16_2nd_edition_june_1973.pdf
+
 namespace GGUI::terminal {
     // These are re-routable, set these to master/slave handles for PTY or anything really.
     static struct device {
+    protected:
+        // This has a potential problem where, one of the two devices constructs after the other when on same tty configs
+        // And when destructs, the latter constructor which took the first constructs tcsetattr as terminal default!!!
+        termios previousState;
+    public:
         static constexpr int32_t CLOSED_HANDLE = -1;
 
         int32_t handle;
         termios state;
 
-        device() {
-            handle = CLOSED_HANDLE;
-            state = {};
-        }
+        device() : handle(CLOSED_HANDLE), state({}) {}
 
         ~device() {
-            if (handle != CLOSED_HANDLE) close(handle); // Clean up handle on destruction
+            if (handle == CLOSED_HANDLE) return;
+        
+            // Default terminal state to previousState
+            if (tcsetattr(handle, TCSANOW, &previousState) < 0) {
+                GGUI::logger::log("ERROR: Failed to restore terminal attributes: " + std::string(strerror(errno)) + " for handle: " + std::to_string(handle));
+            }
+
+            close(handle); // Clean up handle on destruction
         }
+
+        constexpr const termios& getDefault() const { return previousState; } 
 
         void update(int32_t newHandle) {
             if (handle != CLOSED_HANDLE) close(handle); // Close previous handle if open
@@ -40,12 +55,16 @@ namespace GGUI::terminal {
 
             // Only do termios checks and binds if the given route is a tty valid, if not we dont need termios and are probably buffering into a file or a pipe.
             if (isatty(handle)) {
-                if (tcgetattr(handle, &state) < 0) {    // fetch tty attributes from kernel
+                if (tcgetattr(handle, &previousState) < 0) {    // fetch tty attributes from kernel
                     GGUI::logger::log("ERROR: Failed to get terminal attributes: " + std::string(strerror(errno)));
                 }
 
+                // Copy current configs to the new active states
+                state = previousState;
+
                 // Since we have our own control sequence parsing we need the line discipline to be raw
                 cfmakeraw(&state);
+                state.c_lflag |= ISIG;  TODO("Try to find a way to distinguish between normal transmission ETX and ctrl+c given as ETX")
 
                 // Since cfmakeraw does not push the update, we need to push it manually:
                 if (tcsetattr(handle, TCSANOW, &state) < 0) {
@@ -121,7 +140,8 @@ namespace GGUI::terminal {
     }
     
     // Whitelist of what signals are permitted to terminate GGUI
-    class SignalWhitelist {
+    struct SignalWhitelist {
+    protected:
         static constexpr std::array<int, 4> defaultSignalTriggers = {
             SIGINT,     // ctrl+c
             SIGSTOP,    // ctrl+z
@@ -129,22 +149,33 @@ namespace GGUI::terminal {
             SIGQUIT,
         };
     public:
-        sigset_t listed;
 
-        SignalWhitelist() {
+        sigset_t listed;
+        device* pipe;
+
+        SignalWhitelist(device& targetPipe) : pipe(&targetPipe) {
             sigemptyset(&listed);
             for (auto i : defaultSignalTriggers) {
                 sigaddset(&listed, i);
             }
         }
         
-        void modify(inplaceVector<std::pair<int, bool>, interrupt::dynamicLinearMask::capacity> given) {
+        void modify(inplaceVector<std::pair<interrupt::types, bool>, interrupt::dynamicLinearMask::capacity> given) {
             for (auto i : given) {
-                if (i.second) sigaddset(&listed, i.first);
-                else sigaddset(&listed, i.first);
+                int setValue;
+
+                // We cant just set as boolean true, these need to contain the actual remapping values like ETX for ctrl+c, etc...
+                if (i.second) setValue = pipe->getDefault().c_cc[static_cast<int>(i.first)]; 
+                else setValue = _POSIX_VDISABLE;
+
+                pipe->state.c_cc[static_cast<int>(i.first)] = setValue;
+            }
+
+            if (tcsetattr(pipe->handle, TCSANOW, &pipe->state) < 0) {
+                GGUI::logger::log("ERROR: Failed to set terminal attributes for signal whitelist: " + std::string(strerror(errno)));
             }
         }
-    } activeSignalWhitelist;
+    } activeSignalWhitelist(input);
 
     // Signal handler thread function
     void onTerminationCleanupThread() {
@@ -158,15 +189,18 @@ namespace GGUI::terminal {
         }
     }
 
+    // Call this before spawning new threads
+    void requestPlatformRequiredSignalHandlingSetupBeforeThreadSpawn() {
+        // Block in all current/future threads
+        pthread_sigmask(SIG_BLOCK, &activeSignalWhitelist.listed, nullptr);  
+    }
+
     /*
      * As mentioned by https://docs.oracle.com/cd/E19120-01/open.solaris/816-5137/gen-75415/index.html
      * "All signals identified by the set argument must be blocked on all threads, including the calling thread. Otherwise, sigwait() might not work correctly."
      */
     TODO("NOTE: the activesignalWhitelist is not updated here!!!")
     void setGracefulExitOnCrash() {
-        // Block in all current/future threads
-        pthread_sigmask(SIG_BLOCK, &activeSignalWhitelist.listed, nullptr);  
-
         std::thread sigThread(onTerminationCleanupThread);
         sigThread.detach(); // Make it independent.
     }
@@ -194,20 +228,7 @@ namespace GGUI::terminal {
     void platformDeinit() {}
 
     void interrupt::flush(interrupt::dynamicLinearMask requested) {
-        // remap the incoming bitmask into linux specific signal values
-        inplaceVector<std::pair<int, bool>, requested.capacity> result;
-
-        for (auto req : requested) {
-            switch (req.first) {
-                case interrupt::types::CTRL_C: 
-                    result.push_back({(int)req.first, req.second});
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        activeSignalWhitelist.modify(result);
+        activeSignalWhitelist.modify(requested);
     }
 
     // Here we translate the linux specific termios and API it back via the terminal::transmission data

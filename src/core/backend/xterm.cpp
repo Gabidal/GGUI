@@ -243,6 +243,7 @@ namespace GGUI::terminal::xterm {
     }
     
     void components::requestModes(const mode::base::dynamicLinearMask& requestedModes) {
+        if (!enabled) return;
         auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
         if (filteredModes.empty()) return;

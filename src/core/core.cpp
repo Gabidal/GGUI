@@ -143,6 +143,9 @@ namespace GGUI{
          * @return The main window of the GGUI system.
          */
         void init(){
+            // This is called on the behalf of platform specific signal handling which could determine thread behaviour, which is why this is called first.
+            terminal::requestPlatformRequiredSignalHandlingSetupBeforeThreadSpawn();
+
             std::thread Logging_Scheduler([](){
                 logger::loggerThread();
             });
@@ -277,7 +280,7 @@ namespace GGUI{
     gguiHandle::~gguiHandle() {
         logger::log("Shutting down GGUI...");
 
-        core::deinit();
+        // core::deinit();      // called from std::at_exit()
     }
 
     void gguiHandle::addContent(element* App) {

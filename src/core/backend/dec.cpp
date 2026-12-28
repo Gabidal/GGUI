@@ -9,6 +9,7 @@ namespace GGUI::terminal::dec {
         ecma::configuration::page G3(ecma::configuration::layout::graphical::getRelativeGraphicalPageLayout(ecma::configuration::layout::graphical::type::B));
     
         void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            if (!enabled) return;
             auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
             if (filteredModes.empty()) return;
@@ -142,6 +143,7 @@ namespace GGUI::terminal::dec {
         ecma::configuration::cellPatch csiPatch(ecma::table::C1::CSI);
 
         void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            if (!enabled) return;
             auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
             if (filteredModes.empty()) return;
@@ -213,6 +215,7 @@ namespace GGUI::terminal::dec {
         ecma::configuration::cellPatch csiPatch(ecma::table::C1::CSI);
 
         void components::requestModes(ecma::mode::base<modeTypes>::dynamicLinearMask requestedModes) {
+            if (!enabled) return;
             auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
             if (filteredModes.empty()) return;

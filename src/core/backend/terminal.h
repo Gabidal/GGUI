@@ -62,6 +62,9 @@ namespace GGUI {
 
         extern void setGlyphWidth(cell&);
 
+        // Call this before spawning new threads
+        extern void requestPlatformRequiredSignalHandlingSetupBeforeThreadSpawn();
+
         // Links into different components and their properties to update and keep track of them while rendering
         class alignas(64) outputCapture {
         protected:
@@ -159,15 +162,22 @@ namespace GGUI {
 
         namespace interrupt {
             enum class types : uint8_t {
-                __min       = 0,
-                NONE        = __min,
-                DEFAULT     = __min,
-                
-                CTRL_C,
-                
-                // ...
-                __max,
-            };
+                    __min       = 0,
+
+                    CTRL_C      = __min,
+                    CTRL_Z,
+                    // idk if we need ctrl+backspace
+                    CTRL_S      = 3,
+                    CTRL_Q,
+                    CTRL_D,
+                    CTRL_U,
+                    CTRL_W,
+                    CTRL_R,
+                    CTRL_V,
+                    BACKSPACE,
+
+                    __max,
+                };
             using dynamicLinearMask = inplaceVector<std::pair<types, bool>, (size_t)types::__max - (size_t)types::__min>;
 
             void flush(dynamicLinearMask);
