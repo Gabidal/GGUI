@@ -5,8 +5,6 @@
 #include "../utils/utils.h"
 #include "../utils/types.h"
 
-#include <unordered_map>
-
 namespace GGUI::terminal::xterm {
     extern ecma::configuration::cellPatch csiPatch;
     extern ecma::configuration::page NullPage;
@@ -21,6 +19,16 @@ namespace GGUI::terminal::xterm {
                                                                                     XTVERSION   = toInt(7, 1),
             // ...                              ...                                 ...
             MOUSE_PRESS     = toInt(4, 13),     MOUSE_RELEASE   = toInt(6, 13),
+        };
+
+        
+        enum class finalWithIntermediate : uint8_t {
+            __min = toInt(4, 0),  // For internal automation
+    
+            // Column 4                         // Column 6                         // Column 7
+                                                                                    DECRQM      = toInt(7, 0),
+            //                                                                      ...
+                                                                                    DECRPM      = toInt(7, 9),
         };
     }
 
@@ -123,8 +131,13 @@ namespace GGUI::terminal::xterm {
             ecma::mode::base<typesB, uint64_t> maskB;
             ecma::mode::base<typesC> maskC;
             
-            static constexpr size_t capacity = (size_t)types::__max - (size_t)types::__min;
         public:
+            static constexpr size_t capacity = (
+                (size_t)typesA::__max - (size_t)typesA::__min + 1 +
+                (size_t)typesB::__max - (size_t)typesB::__min + 1 +
+                (size_t)typesC::__max - (size_t)typesC::__max + 1
+            );
+
             using dynamicLinearMask = std::vector<std::pair<types, bool>>;   
 
             // Write defaults
@@ -249,6 +262,8 @@ namespace GGUI::terminal::xterm {
         namespace modeSettingFunctions {
             extern void operate_RESET_PRIVATE_MODE(ecma::sequence::base*);
             extern void operate_SET_PRIVATE_MODE(ecma::sequence::base*);
+            extern void operate_REQUEST_ANSI_MODE(ecma::sequence::base*);
+            extern void operate_REPLY_REQUESTED_ANSI_MODE(ecma::sequence::base*);
 
             const inline auto RESET_PRIVATE_MODE = makeSequencePatch<specialTypes::HAS_INFINITE_PARAMETERS>(
                 ecma::sequence::control<ecma::sequence::parameter::selectable<mode::types>, ecma::table::finalWithoutIntermediate>(ecma::table::finalWithoutIntermediate::RM),
@@ -262,6 +277,18 @@ namespace GGUI::terminal::xterm {
                 operate_SET_PRIVATE_MODE,
                 &csiPatch,
                 (mode::types)0
+            );
+
+            const inline auto REQUEST_ANSI_MODE = makeSequencePatch(
+                ecma::sequence::control<ecma::sequence::parameter::selectable<mode::types>, table::finalWithIntermediate>(table::finalWithIntermediate::DECRQM),
+                operate_REQUEST_ANSI_MODE,
+                &csiPatch
+            );
+
+            const inline auto REPLY_REQUESTED_ANSI_MODE = makeSequencePatch(
+                ecma::sequence::control<ecma::sequence::parameter::selectable<mode::types>, table::finalWithIntermediate>(table::finalWithIntermediate::DECRPM),
+                operate_REPLY_REQUESTED_ANSI_MODE,
+                &csiPatch
             );
         }
 
@@ -351,15 +378,40 @@ namespace GGUI::terminal::xterm {
         {mode::types::enableReadlineNewlinePasting, false},
     };
 
-    struct alignas(64) components {
+    struct components {
+    protected:
+        // Some xterm implementations do not obey XTVERSION or full standard, partial check is used to determine which parts are accessible, via the requestedModes.
+        inplaceVector<mode::types, mode::base::capacity> partiallySupportedModes;
+    public:
+
+        enum class stateTypes {
+            DISABLED,
+            REMAP,
+            PARTIAL,
+            FULL
+        } status = stateTypes::DISABLED;
+
+        constexpr bool enabled() { return (size_t)status >= (size_t)stateTypes::REMAP; }
+
+        constexpr bool enabled(mode::types search) const {
+            // We can skip search we FULL support enabled
+            if (status == stateTypes::FULL) return true;
+
+            return partiallySupportedModes.empty() || partiallySupportedModes.end() != std::find_if(partiallySupportedModes.begin(), partiallySupportedModes.end(), [&](const auto& val) {
+                return val == search;
+            });
+        }
+
         mode::base activeModes = defaultModes;
-        bool enabled = false;
+        
         // The xterm mouse extension, represents highlight area data for copy/paste and locations.
         rectangle selectedArea;
         
+        void validateXTERM();
+
         void validateXTVersionDCS(ecma::sequence::base* input);
 
-        bool verifyExtensions(ecma::sequence::base* parsed);
+        bool verifyFullExtensionSupport(ecma::sequence::base* parsed);
         
         void registerPatches();
 
@@ -368,6 +420,9 @@ namespace GGUI::terminal::xterm {
         void requestModes(const mode::base::dynamicLinearMask& requestedModes);
 
         void resetModes();
+    private:
+        // Only used when partial mode is enabled
+        bool checkPartialModeAvailability(mode::types);
     };
 }
 

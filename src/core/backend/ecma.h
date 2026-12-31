@@ -1110,7 +1110,7 @@ namespace GGUI {
                 class page {
                 public:
                     static constexpr size_t pageWidth = layout::bounds({table::C0::NUL}, {7, 15}).getSize();    // full 96^n'th support
-                    static constexpr size_t pageDepth = layout::bounds({table::intermediate::identifiers::__min}, {table::intermediate::identifiers::ANNOUNCER}).getSize() + 1;    // full intermediate support
+                    static constexpr size_t pageDepth = layout::bounds({table::intermediate::identifiers::__min}, {table::intermediate::identifiers::OTHER_CODING_SYSTEM}).getSize() + 1;    // full intermediate support
                 protected:
                     std::array<
                         cell, 

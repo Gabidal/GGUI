@@ -7,6 +7,7 @@
 #include <array>
 #include <vector>
 #include <string>
+#include <variant>
 
 // Modules:
 #include "ecma.h"

@@ -1,6 +1,6 @@
 #include "xterm.h"
 #include "terminal.h"
-
+#include "../utils/logger.h"
 
 namespace GGUI::terminal::xterm {
     ecma::configuration::cellPatch csiPatch(ecma::table::C1::CSI);
@@ -32,6 +32,24 @@ namespace GGUI::terminal::xterm {
                     if (currentStates->decComponents.isEnabled()) dec::VT100::sequences::modeSettingFunctions::operate_SET_MODE(input);
                     else ecma::sequences::modeSettingFunctions::operate_SET_MODE(input);
                 }
+            }
+
+            TODO("move REQUEST_ANSI_MODE and REPLY_REQUESTED_ANSI_MODE into dec.h:VT300")
+
+            // If the connected other terminal asks us what modes we support, this will trigger and we send with a REPLY_REQUESTED_ANSI_MODE
+            void operate_REQUEST_ANSI_MODE(ecma::sequence::base* input) {
+                auto controlSequence = modeSettingFunctions::REQUEST_ANSI_MODE.transform(input);
+
+                auto params = controlSequence.getParameters();
+
+                
+            }
+
+            // This is triggered after we send a REQUEST_ANSI_MODE and receive a REPLY_REQUESTED_ANSI_MODE
+            void operate_REPLY_REQUESTED_ANSI_MODE(ecma::sequence::base* input) {
+                auto controlSequence = modeSettingFunctions::REPLY_REQUESTED_ANSI_MODE.transform(input);
+
+                auto params = controlSequence.getParameters();
             }
         }
 
@@ -215,22 +233,39 @@ namespace GGUI::terminal::xterm {
 
         if (!preview.starts_with(">|XTerm(")) return;   // We dont really care about the VT emulation number here, since our later probe system will regardless recognize capabilities
 
-        enabled = true;
+        // We assume that xterm interpreters that have most of implementation done also respond to XTVERSION codes.
+        status = stateTypes::FULL;
         currentStates->ecmaComponents.enabled = true;
     }
 
-    bool components::verifyExtensions(ecma::sequence::base* parsed) {
-        if (parsed->getType() != ecma::sequence::types::STRING || enabled) return false;   // XTerm 95 does not qualify
+    bool components::verifyFullExtensionSupport(ecma::sequence::base* parsed) {
+        if (parsed->getType() != ecma::sequence::types::STRING || enabled()) return false;   // XTerm 95 does not qualify
         
         validateXTVersionDCS(parsed);
 
         registerPatches();
 
-        return enabled;
+        return enabled();
+    }
+
+    void components::validateXTERM() {
+        // First we try Full support:
+
+        // Call additional identification requests needed by 3'rd party modules
+        requestCustomIdentification();
+
+        // Wait for parsed answer
+        currentStates->transmission.waitForInput();
+
+        for (auto* sequence : currentStates->transmission.parsedInputBuffer) {
+            if (verifyFullExtensionSupport(sequence)) continue;        // skip going through with others.
+        }
+
+        if (enabled()) return;
     }
 
     void components::registerPatches() {
-        if (!enabled) return;
+        if (!enabled()) return;
 
         auto& pages = currentStates->ecmaComponents.pageManager;
         pages.patch(csiPatch, ecma::configuration::repertoire::C1);
@@ -242,8 +277,20 @@ namespace GGUI::terminal::xterm {
         );
     }
     
+    bool components::checkPartialModeAvailability(mode::types toCheck) {
+        // now we try partial setup with DECRQM
+    }
+
     void components::requestModes(const mode::base::dynamicLinearMask& requestedModes) {
-        if (!enabled) return;
+        if (!enabled()) return;
+
+        if (status == stateTypes::PARTIAL) for (auto m : requestedModes) {
+            if (!checkPartialModeAvailability(m.first)) {
+                logger::log("xterm partial mode does not support requested mode: " + std::to_string((uint16_t)m.first));
+                continue;
+            }
+        }
+
         auto filteredModes = activeModes.filterModeRequests(requestedModes);
 
         if (filteredModes.empty()) return;

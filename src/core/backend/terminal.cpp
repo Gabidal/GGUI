@@ -297,7 +297,9 @@ namespace GGUI::terminal {
     bool query::waitForInput() {
         std::unique_lock lock(mutex);
         // Only wait for some time and not stall
-        condition.wait(lock, [&](){ return state == status::RECEIVING; });
+        condition.wait_for(lock, std::chrono::seconds(1), [&](){ return state == status::RECEIVING; });
+
+        if (state != status::RECEIVING) logger::log("Handshake timeout!");
 
         // check if timeout or successful
         return state == status::RECEIVING;
@@ -309,19 +311,16 @@ namespace GGUI::terminal {
         // Transmit the sequence
         transmission.send(ecma::sequences::miscellaneousControlFunctions::DEVICE_ATTRIBUTES.compile({}));
 
-        // Call additional identification requests needed by 3'rd party modules
-        xtermComponents.requestCustomIdentification();
-
         // Wait for parsed answer
         transmission.waitForInput();
 
-        auto sequences = transmission.parsedInputBuffer;
-
-        for (auto* sequence : sequences) {
+        for (auto* sequence : transmission.parsedInputBuffer) {
             if (decComponents.verifyExtensions(sequence)) continue;          // skip going through with others.
-            if (xtermComponents.verifyExtensions(sequence)) continue;        // skip going through with others.
             // if (kittyComponents.verifyExtensions(sequence)) continue;     // skip going through with others.
         }
+
+        // Since XTERM is a virtually developed system, many differ implementations exist, so more comprehensive and dynamic response is needed.
+        xtermComponents.validateXTERM();
 
         notifyExtensionIdentification();
     }
