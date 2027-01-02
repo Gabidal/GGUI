@@ -138,7 +138,7 @@ namespace GGUI {
         IVector2 resultSize = {getWidth(), getHeight()};
 
         // More sanity checks for user:
-        assert(!hasRelativeDimensions() || !hasRelativePosition() && "Error: Conflicting container attributes: dimensions and position cannot be both relative!");
+        assert((!hasRelativeDimensions() || !hasRelativePosition()) && "Error: Conflicting container attributes: dimensions and position cannot be both relative!");
 
         TODO("Add here reverse growth direction.");
         
@@ -483,16 +483,16 @@ namespace GGUI {
 
             bitMask<styledBorder::connectionTypes> Current_Masks = styledBorder::connectionTypes::NONE;
 
-            auto Is_In_Bounds = [](IVector3 index, listView* container) {
+            auto Is_In_Bounds = [](IVector3 index, listView* Container) {
                 // checks if the index is out of bounds
-                if (index.x() < 0 || index.y() < 0 || index.x() >= container->getWidth() || index.y() >= container->getHeight())
+                if (index.x() < 0 || index.y() < 0 || index.x() >= Container->getWidth() || index.y() >= Container->getHeight())
                     return false;
 
                 return true;
             };
 
-            auto From = [](IVector3 index, std::vector<terminal::cell>& Parent_Buffer, listView* Container) {
-                return &Parent_Buffer[index.y() * Container->getWidth() + index.x()];
+            auto From = [](IVector3 index, std::vector<terminal::cell>& parentBuffer, listView* Container) {
+                return &parentBuffer[index.y() * Container->getWidth() + index.x()];
             };
 
             // These selected coordinates can only contain something related to the borders and if the current UTF is unicode then it is an border.

@@ -61,7 +61,7 @@ namespace GGUI{
 
         // Use copy() instead!
         element(const element&) = delete;
-        element& operator=(const GGUI::element&) = delete;
+        element& operator=(const element&) = delete;
 
         // Move is allowed
         element& operator=(element&&) = default;
@@ -220,9 +220,9 @@ namespace GGUI{
 
         RGB getTextColor() const { return textColor; }
 
-        element* setCustomBorderStyle(GGUI::styledBorder style);
+        element* setCustomBorderStyle(const styledBorder& style);
 
-        const GGUI::styledBorder& getCustomBorderStyle() const { return borderStyle; }
+        const styledBorder& getCustomBorderStyle() const { return borderStyle; }
 
         virtual std::string getTypedName() const {
             return "element<" + ID + ">";

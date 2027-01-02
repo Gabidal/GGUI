@@ -143,7 +143,7 @@ namespace GGUI::terminal::ecma {
                 }
 
                 // The final function has to be at a different location than the intermediate
-                bool hasIntermediate = finalFunctionAt > intermediateAt && intermediateAt != 0;
+                // bool hasIntermediate = finalFunctionAt > intermediateAt && intermediateAt != 0;
 
                 uint8_t finalFunction = input[finalFunctionAt];
 
@@ -935,7 +935,7 @@ namespace GGUI::terminal::ecma {
                 auto fontSlot = params.front().getValueAsInteger();
                 auto fontID = static_cast<uint8_t>(params.back().getValueAsInteger());
 
-                currentStates->ecmaComponents.activeFonts[(size_t)fontSlot] = fontID;
+                currentStates->ecmaComponents.activeFonts.at((size_t)fontSlot) = fontID;
             }
 
             void operate_GRAPHIC_CHARACTER_COMBINATION(sequence::base* input) {
@@ -950,7 +950,7 @@ namespace GGUI::terminal::ecma {
                 auto currentParsingIndex = currentStates->ecmaComponents.currentParsingSequenceIndex;
                 auto& callBacks = currentStates->ecmaComponents.callBacks;
 
-                auto callBackHandler = [](callBack /*self*/, size_t& /*callBackIndex*/, size_t& /*parsingIndex*/, std::vector<sequence::base*>& /*parsed*/){
+                auto callBackHandler = [](const callBack& /*self*/, size_t& /*callBackIndex*/, size_t& /*parsingIndex*/, std::vector<sequence::base*>& /*parsed*/){
                     return; TODO("Implement the callback handler for GRAPHIC_CHARACTER_COMBINATION.");
                 };
 

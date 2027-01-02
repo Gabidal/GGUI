@@ -96,7 +96,7 @@ namespace GGUI{
      * @see GGUI::updateStats
      */
     void initInspectTool(){
-        const char* ERROR_logger = "_ERROR_logger_";
+        // const char* ERROR_logger = "_ERROR_logger_";
 
         // addons.push_back(new GGUI::listView(
         //     width(0.5f) | height(1.0f) | 

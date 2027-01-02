@@ -451,7 +451,7 @@ namespace GGUI{
         );
         containerType data;
 
-        constexpr containerType toBitMask(enumType t) const {
+        static constexpr containerType toBitMask(enumType t) {
             if (static_cast<containerType>(t) <= static_cast<containerType>(enumType::__min)) return 0;
 
             return static_cast<containerType>(1) << (static_cast<containerType>(t) - static_cast<containerType>(enumType::__min) - 1);

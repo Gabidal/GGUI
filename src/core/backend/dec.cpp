@@ -78,7 +78,7 @@ namespace GGUI::terminal::dec {
                             (ecma::table::parameters)questionMark == ecma::table::parameters::PRIVATE &&
                             (uint8_t)modelNumber == 1
                         ) {
-                            currentStates->decComponents.VT100Components.activeDeviceAttributes = (deviceAttributeResponseTypes)params.back().getValueAsInteger();
+                            currentStates->decComponents.VT100Components.activeDeviceAttributes = params.back().getValueAsInteger();
                             currentStates->decComponents.VT100Components.enabled = true;
                         }
                     } else {
@@ -198,7 +198,7 @@ namespace GGUI::terminal::dec {
                             currentStates->decComponents.VT220Components.activeDeviceAttributes.resize(params.size());
 
                             for (size_t i = 1; i < params.size(); i++) {    // i=1, to skip the deviceAttributeResponseID
-                                currentStates->decComponents.VT220Components.activeDeviceAttributes[i] = (deviceAttributeResponseTable)params[i].getValueAsInteger();
+                                currentStates->decComponents.VT220Components.activeDeviceAttributes[i] = params[i].getValueAsInteger();
                             }
 
                             currentStates->decComponents.VT220Components.enabled = true;
@@ -268,7 +268,7 @@ namespace GGUI::terminal::dec {
                             currentStates->decComponents.VT420Components.activeDeviceAttributes.resize(params.size());
 
                             for (size_t i = 1; i < params.size(); i++) {    // i=1, to skip the deviceAttributeResponseID
-                                currentStates->decComponents.VT420Components.activeDeviceAttributes[i] = (deviceAttributeResponseTable)params[i].getValueAsInteger();
+                                currentStates->decComponents.VT420Components.activeDeviceAttributes[i] = params[i].getValueAsInteger();
                             }
 
                             // If the responder is an emulator pretending to be a VT100, we can enable VT100 module, but keep it with NO_OPTIONS

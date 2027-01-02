@@ -36,7 +36,7 @@ namespace GGUI::terminal {
     }
 
     // Used as an helper tool to easily transform between the two identities.
-    constexpr ecma::activeSGRStyle rasterize(activeStyle point) {
+    constexpr ecma::activeSGRStyle rasterize(const activeStyle& point) {
         ecma::activeSGRStyle result;
 
         if (point.opacity != UINT8_MAX) {
@@ -377,7 +377,7 @@ namespace GGUI::terminal {
         if (!VT100Modes.empty() && !decComponents.VT100Components.enabled) logger::log("Requesting VT100 modes failed.");
         if (!VT220Modes.empty() && !decComponents.VT220Components.enabled) logger::log("Requesting VT220 modes failed.");
         if (!VT420Modes.empty() && !decComponents.VT420Components.enabled) logger::log("Requesting VT420 modes failed.");
-        if (!xtermModes.empty() && !xtermComponents.enabled) logger::log("Requesting xterm modes failed.");
+        
 
         ecmaComponents.requestModes(ecmaModes);
         decComponents.VT100Components.requestModes(VT100Modes);

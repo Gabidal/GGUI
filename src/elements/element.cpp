@@ -367,7 +367,7 @@ namespace GGUI {
         }
     }
 
-    element* element::setCustomBorderStyle(styledBorder Style) {
+    element* element::setCustomBorderStyle(const styledBorder& Style) {
         // Set the border style of the element
         borderStyle = Style;
         

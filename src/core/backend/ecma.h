@@ -1401,7 +1401,7 @@ namespace GGUI {
                         });
                     }
 
-                    constexpr std::pair<size_t, sequence::base*> interpret(std::string_view input) {
+                    std::pair<size_t, sequence::base*> interpret(std::string_view input) {
                         auto currentRepertoire = map[static_cast<uint8_t>(input.front())];
 
                         assert(currentRepertoire != repertoire::__max && "Repertoire not loaded for the given input byte!");
@@ -1971,8 +1971,8 @@ namespace GGUI {
 
             // This is used for secondary multi-sequence post-processing, like GCC for multi character combinations and such
             struct alignas(32) callBack {
-                size_t start, end;  // These represent the area of sequences to be processed together
-                void(*handler)(callBack, size_t&, size_t&, std::vector<sequence::base*>&) = nullptr;
+                size_t start = 0, end = 0;  // These represent the area of sequences to be processed together
+                void(*handler)(const callBack&, size_t&, size_t&, std::vector<sequence::base*>&) = nullptr;
             };
 
             // Small helper class
@@ -2331,7 +2331,7 @@ namespace GGUI {
                     
                     template<typename rawParameterType = parameterType>
                     constexpr std::vector<parameterType> normalizeParameters(const std::vector<rawParameterType>& params) const {
-                        assert(parameterExtension == specialTypes::HAS_INFINITE_PARAMETERS || params.size() <= paramCount && "Too many parameters were given!");
+                        assert((parameterExtension == specialTypes::HAS_INFINITE_PARAMETERS || params.size() <= paramCount) && "Too many parameters were given!");
 
                         auto result = std::vector<parameterType>(parameterDefaultValue.begin(), parameterDefaultValue.end());
                         auto converted = convertParameters(params);
@@ -2347,7 +2347,7 @@ namespace GGUI {
                     constexpr codeType compile(
                         const std::vector<otherParameterType>& params = {}
                     ) const {
-                        assert(parameterExtension == specialTypes::HAS_INFINITE_PARAMETERS || params.size() <= paramCount && "Too many parameters were given!");
+                        assert((parameterExtension == specialTypes::HAS_INFINITE_PARAMETERS || params.size() <= paramCount) && "Too many parameters were given!");
 
                         return function.compile(normalizeParameters(params));
                     }

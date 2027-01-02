@@ -55,8 +55,6 @@ lib_sources = [
   '../src/core/backend/terminal.cpp',
   '../src/core/backend/linux.cpp',
   '../src/core/backend/win.cpp',
-
-  '../src/main.cpp',
 ]
 
 # Compiler handle
@@ -234,6 +232,7 @@ endif
 # Build the main demo executable linked with the core library
 executable(
   'ggui',
+  '../src/main.cpp',
   link_with: ggui_core,
   install: true,
   pie: enable_pic_pie
